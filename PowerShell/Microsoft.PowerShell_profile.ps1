@@ -1,4 +1,4 @@
-oh-my-posh init pwsh --config "C:\Users\PC\.config\oh-my-posh\catppuccin_mocha.omp.json" | Invoke-Expression
+﻿oh-my-posh init pwsh --config "C:\Users\PC\.config\oh-my-posh\catppuccin_mocha.omp.json" | Invoke-Expression
 
 function fastfetch {
     $w = [Console]::WindowWidth
@@ -13,5 +13,4 @@ function fastfetch {
     }
 }
 
-Start-Sleep -Milliseconds 150
-fastfetch
+

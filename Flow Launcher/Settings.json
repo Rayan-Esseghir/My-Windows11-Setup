@@ -156,7 +156,7 @@
   "CustomWindowTop": 0,
   "KeepMaxResults": false,
   "MaxResultsToShow": 5,
-  "ActivateTimes": 559,
+  "ActivateTimes": 681,
   "CustomPluginHotkeys": [],
   "CustomShortcuts": [],
   "DontPromptUpdateMsg": false,
@@ -367,6 +367,18 @@
         "Priority": 0,
         "SearchDelayTime": null,
         "Disabled": true,
+        "HomeDisabled": false
+      },
+      "176690627AB54C8381A7FD99A3519F42": {
+        "ID": "176690627AB54C8381A7FD99A3519F42",
+        "Name": "Plugin Runner",
+        "Version": "2.6.7",
+        "ActionKeywords": [
+          "r"
+        ],
+        "Priority": 0,
+        "SearchDelayTime": null,
+        "Disabled": false,
         "HomeDisabled": false
       }
     }

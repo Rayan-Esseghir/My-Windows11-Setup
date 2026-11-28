@@ -6,10 +6,14 @@
     powershell -ExecutionPolicy Bypass -File .\install.ps1
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -Extras
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps
+    powershell -ExecutionPolicy Bypass -File .\install.ps1 -Style Classic
+    powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -Style Classic   # just switch prompt style
 #>
 param(
     [switch]$Extras,        # also install TranslucentTB
     [switch]$HideTaskbar,   # also install THide and start it with Windows (asks for admin)
+    [ValidateSet("Minimal", "Classic")]
+    [string]$Style = "Minimal",   # prompt style: Minimal (plain, no Fastfetch at startup) or Classic (capsules + Fastfetch at startup)
     [switch]$SkipApps,      # only copy the configs
     [switch]$SkipConfigs    # only install the apps
 )
@@ -160,11 +164,18 @@ if (-not $SkipConfigs) {
         Write-Warning "Windows Terminal folder not found. Open Windows Terminal once, then run this script again."
     }
 
-    # PowerShell profile (Windows PowerShell 5.1)
-    Copy-Config "$Repo\PowerShell\Microsoft.PowerShell_profile.ps1" "$Docs\WindowsPowerShell\Microsoft.PowerShell_profile.ps1" -Bom
+    # PowerShell profile (Windows PowerShell 5.1) + Oh My Posh theme, in the chosen style.
+    # Both styles end up at the same live file names, so the profile always finds its theme.
+    Write-Host "  prompt style: $Style" -ForegroundColor Cyan
+    if ($Style -eq "Classic") {
+        Copy-Config "$Repo\PowerShell\Microsoft.PowerShell_profile.classic.ps1" "$Docs\WindowsPowerShell\Microsoft.PowerShell_profile.ps1" -Bom
+        Copy-Config "$Repo\OhMyPosh\classic.omp.json" "$UserHome\.config\oh-my-posh\catppuccin_mocha.omp.json"
+    } else {
+        Copy-Config "$Repo\PowerShell\Microsoft.PowerShell_profile.ps1" "$Docs\WindowsPowerShell\Microsoft.PowerShell_profile.ps1" -Bom
+        Copy-Config "$Repo\OhMyPosh\catppuccin_mocha.omp.json" "$UserHome\.config\oh-my-posh\catppuccin_mocha.omp.json"
+    }
 
-    # Oh My Posh + Fastfetch
-    Copy-Config "$Repo\OhMyPosh\catppuccin_mocha.omp.json" "$UserHome\.config\oh-my-posh\catppuccin_mocha.omp.json"
+    # Fastfetch (used by both styles)
     Copy-Config "$Repo\Fastfetch\config.jsonc"             "$UserHome\.config\fastfetch\config.jsonc"
     Copy-Config "$Repo\Fastfetch\planet-small.txt"         "$UserHome\.config\fastfetch\planet-small.txt"
 

@@ -57,6 +57,9 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
   <img src="images/flow_luncher.jpg" width="49%" alt="Flow Launcher"/>
   <br><sub>Wallpaper gallery (<code>Alt + W</code>) &nbsp;·&nbsp; Flow Launcher (<code>Alt + Space</code>)</sub>
   <br><br>
+  <img src="images/terminal.jpg" width="100%" alt="Windows Terminal with Fastfetch and the Minimal prompt"/>
+  <br><sub>Windows Terminal with Fastfetch and the Minimal prompt</sub>
+  <br><br>
   <img src="images/cava_clock_rain.jpg" width="100%" alt="Cava, clock and rain in the terminal"/>
   <br><sub>Cava, the terminal clock and the rain animation</sub>
 </div>
@@ -111,6 +114,12 @@ Add `-Extras` to also install TranslucentTB:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Extras
+```
+
+Pick a prompt style with `-Style` (see [prompt styles](#9%EF%B8%8F%E2%83%A3-powershell-profile-oh-my-posh-and-fastfetch)). **Minimal** is the default:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Style Classic
 ```
 
 Add `-HideTaskbar` to also install [THide](#-hide-the-windows-taskbar-thide) (it hides the Windows taskbar so only the YASB bar is left). It asks for admin permission once, because it uses an MSI installer:
@@ -301,9 +310,32 @@ Highlights: Catppuccin Mocha color scheme, acrylic background at 65% opacity, Je
 
 ### 9️⃣ PowerShell profile, Oh My Posh and Fastfetch
 
-The profile sets UTF-8, loads the Oh My Posh prompt, and runs Fastfetch when the terminal opens (after a short 150 ms pause, so Komorebi can finish tiling the window first).
+This repo keeps **two prompt styles**, and `install.ps1` can set up either one:
 
-The `fastfetch` command in the profile is **width-aware**, so it still looks good in a narrow split window:
+| | **Minimal** (default, what I use now) | **Classic** (my earlier look) |
+| :--- | :--- | :--- |
+| Prompt | Plain text: folder, `on  branch`, `took 2s` | Rounded colored capsules: OS icon, folder, git, timer |
+| Right side | Dim clock | Clock capsule |
+| Input line | `❯` (mauve, red after an error) | `╰─❯` (mauve, red after an error) |
+| Old prompts | Shrink to `[HH:MM:SS] ❯` (transient prompt) | Stay as they are |
+| Fastfetch | **Not** run at startup. Type `fastfetch` when you want it | Runs at startup, after a 150 ms pause so Komorebi can finish tiling the window |
+| Theme file | `OhMyPosh/catppuccin_mocha.omp.json` | `OhMyPosh/classic.omp.json` |
+| Profile file | `PowerShell/Microsoft.PowerShell_profile.ps1` | `PowerShell/Microsoft.PowerShell_profile.classic.ps1` |
+
+Install a style with the script (both styles are installed to the same live file names, so nothing else changes):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1                  # Minimal
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Style Classic   # Classic
+```
+
+To **switch style later** without reinstalling any apps, add `-SkipApps`, then open a new terminal:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -Style Classic
+```
+
+In both styles the `fastfetch` command in the profile is **width-aware**, so it still looks good in a narrow split window:
 
 | Terminal width | What you get |
 | :--- | :--- |
@@ -311,6 +343,8 @@ The `fastfetch` command in the profile is **width-aware**, so it still looks goo
 | 98 to 151 columns | Logo on top, info below |
 | Less than 98 columns | No logo, info only |
 | You pass arguments (e.g. `fastfetch --help`) | Runs the normal Fastfetch with your arguments |
+
+To copy the files by hand (Minimal; for Classic use the two `classic` files, but keep the destination names):
 
 ```powershell
 $docs = [Environment]::GetFolderPath('MyDocuments')
@@ -325,8 +359,6 @@ Copy-Item .\Fastfetch\* "$env:USERPROFILE\.config\fastfetch\"
 The profile and the Fastfetch config contain paths like `C:/Users/PC/...`. **Replace `PC` with your username** (the quick installer does this for you).
 
 > This profile is for **Windows PowerShell 5.1** (`Documents\WindowsPowerShell`). For PowerShell 7 the profile folder is `Documents\PowerShell`.
-
-**What the prompt shows:** OS icon, current folder, git branch (only inside a repo), how long the last command took, a clock on the right, and a `❯` that turns red when the last command failed.
 
 **Fastfetch:** a custom planet ASCII logo, with Hardware, Software and System boxes. Wi-Fi and local IP are left out on purpose, so screenshots stay private.
 
@@ -527,12 +559,14 @@ My-Windows11-Setup/
 ├── Terminal/
 │   └── settings.json
 ├── PowerShell/
-│   └── Microsoft.PowerShell_profile.ps1
+│   ├── Microsoft.PowerShell_profile.ps1          # Minimal (default)
+│   └── Microsoft.PowerShell_profile.classic.ps1  # Classic
 ├── Scripts/
 │   ├── clock.ps1               # Terminal block clock
 │   └── rain.ps1                # Terminal rain animation
 ├── OhMyPosh/
-│   └── catppuccin_mocha.omp.json
+│   ├── catppuccin_mocha.omp.json   # Minimal (default)
+│   └── classic.omp.json            # Classic (capsules)
 ├── Fastfetch/
 │   ├── config.jsonc
 │   └── planet-small.txt
