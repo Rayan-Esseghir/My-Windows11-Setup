@@ -9,6 +9,10 @@ repo-tree.txt
 *.log
 *.tmp
 
+# Personal save files written by the terminal games (high scores, personal bests)
+.snake_hs.json
+.typing_pb.json
+
 # Secrets (never commit these)
 .env
 *.key

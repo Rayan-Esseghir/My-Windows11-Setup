@@ -13,7 +13,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 - [Quick install](#-quick-install-recommended)
 - [Manual installation](#-manual-installation)
 - [Keybindings](#-keybindings)
-- [Terminal visuals (clock and rain)](#-terminal-visuals-clock-and-rain)
+- [Terminal scripts and games](#-terminal-scripts-and-games)
 - [Windows tweaks](#-windows-tweaks)
 - [Startup automation](#-startup-automation)
 - [Color palette](#-color-palette)
@@ -62,6 +62,20 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
   <br><br>
   <img src="images/cava_clock_rain.jpg" width="100%" alt="Cava, clock and rain in the terminal"/>
   <br><sub>Cava, the terminal clock and the rain animation</sub>
+</div>
+
+### Terminal scripts and games
+
+<div align="center">
+  <img src="images/scripts_snake_sysmon_typing_weather.jpg" width="100%" alt="Snake, system monitor, typing test and weather"/>
+  <br><sub>Snake &nbsp;·&nbsp; System monitor &nbsp;·&nbsp; Typing test &nbsp;·&nbsp; Weather</sub>
+  <br><br>
+  <img src="images/scripts_luncher_pipes_life_rain_donut_cmatrix.jpg" width="100%" alt="Launcher, pipes, Game of Life, rain and donut"/>
+  <br><sub>Launcher &nbsp;·&nbsp; Pipes &nbsp;·&nbsp; Game of Life &nbsp;·&nbsp; Rain &nbsp;·&nbsp; Donut &nbsp;·&nbsp; Matrix</sub>
+  <br><br>
+  <img src="images/scripts_clock_stars.jpg" width="49%" alt="Clock and stars"/>
+  <img src="images/scripts_garden.jpg" width="49%" alt="Garden"/>
+  <br><sub>Clock and stars &nbsp;·&nbsp; Garden</sub>
 </div>
 
 ---
@@ -134,7 +148,8 @@ The script:
 2. Installs the **winget** apps listed above
 3. Installs the **JetBrainsMono Nerd Font**
 4. Copies every config to the right folder, replacing `C:\Users\PC` inside the files with **your** user folder
-5. Downloads Komorebi's application rules (`komorebic fetch-asc`)
+5. Copies the [terminal scripts and games](#-terminal-scripts-and-games) to `~\Scripts`, unblocks them and adds the `launcher` command to your profile
+6. Downloads Komorebi's application rules (`komorebic fetch-asc`)
 
 Then do the few manual steps:
 
@@ -142,6 +157,7 @@ Then do the few manual steps:
 2. Install [btop4win](#5%EF%B8%8F%E2%83%A3-btop4win) (manual)
 3. In Flow Launcher: Settings → Theme → select **Catppuccin_Mocha** (or **Tokyo Night Dark**)
 4. Restart your terminal, then run `.\start-wm.ps1`
+5. Type `launcher` to open the scripts menu
 
 ---
 
@@ -445,24 +461,166 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 
 ---
 
-## 🌧️ Terminal visuals (clock and rain)
+## 🎮 Terminal scripts and games
 
-Two standalone PowerShell scripts in soft Catppuccin Mocha colors. They live in [`Scripts/`](Scripts) and are copied to your user folder (`C:\Users\YOU\`). I run them directly, with no aliases in my profile.
+A collection of interactive, Catppuccin-themed terminal apps and games, written in pure PowerShell. They use 24-bit ANSI escape sequences (`$esc[$row;$col;H`) and zero-flicker grid rendering. They live in [`Scripts/`](Scripts).
+
+| Script | What it is |
+| :--- | :--- |
+| `launcher.ps1` | Keyboard-driven menu that lists and runs every script |
+| `snake.ps1` | Arcade Snake with 6 modes, power-ups and high scores |
+| `sysmon.ps1` | Real-time CPU, RAM, disk and network monitor |
+| `weather.ps1` | ASCII weather forecast (Open-Meteo, no API key) |
+| `life.ps1` | Conway's Game of Life simulator |
+| `clock.ps1` | Big block clock with Pomodoro, stopwatch, countdown and world time |
+| `rain.ps1` | Rain animation with flashes and snow |
+| `aquarium.ps1` | ASCII aquarium with fish feeding and bubbles |
+| `donut.ps1` | Spinning 3D ASCII torus |
+| `typing.ps1` | Typing speed (WPM) and accuracy test |
+
+### Running them
+
+`install.ps1` copies every script to `C:\Users\YOU\Scripts`. Open a new terminal and type:
 
 ```powershell
-~\clock.ps1              # centered block clock (HH:mm)
-~\clock.ps1 -Seconds     # HH:mm:ss
-~\rain.ps1               # rain animation
+launcher                          # menu with every script
+~\Scripts\snake.ps1              # or run one directly
+~\Scripts\clock.ps1 -Seconds     # HH:mm:ss
 ```
 
-**`clock.ps1`**: a clean, dateless, centered block clock. Defaults to Lavender (`#B4BEFE`).
+See [the global `launcher` command](#-the-global-launcher-command) below if you set things up by hand.
+
+> They look best in Windows Terminal with the Nerd Font installed and the window at least **68 columns × 22 rows**.
+
+---
+
+### 1. `launcher.ps1`: interactive script menu
+
+A keyboard-navigable menu that lists every `.ps1` utility and game in your `Scripts` folder, so you can run, refresh or unblock everything from one place.
+
+| Key | Action |
+| :--- | :--- |
+| `Up` / `Down` or `K` / `J` | Navigate the script list |
+| `Enter` | Launch the selected script |
+| `U` | Unblock all `.ps1` files in the scripts folder |
+| `R` | Refresh the script list |
+| `Q` / `Esc` | Quit |
+
+### 2. `snake.ps1`: multi-mode arcade Snake
+
+A framed start menu, 6 game modes, 3 speed presets, live theme switching, power-ups and per-mode high scores (saved in `.snake_hs.json`).
+
+**Game modes** (pick with `1`–`6`, `Left` / `Right` on the start screen, or `-Mode`):
+
+| Mode | Description |
+| :--- | :--- |
+| **Classic** | Walled arena with speed that grows over time and combo multipliers |
+| **Wrap** | No walls: leave one edge and come out the opposite side |
+| **Obstacles** | Random stone blocks (`▒▒`) with a guaranteed safe spawn lane |
+| **Blitz 60s** | 60-second time attack: score as much as you can |
+| **Portals** | Two linked wormhole pairs, Cyan `()` and Orange `[]`, that keep your momentum |
+| **2P Versus** | Local split-keyboard duel. **Player 1:** `WASD`, **Player 2:** arrow keys |
+
+**Pickups and scoring:**
+
+| Pickup | Effect |
+| :--- | :--- |
+| Food (`<>`) | `+10` points. Eat again within 4.5 s for a combo streak (`x2` to `x6`, `+5` per level) |
+| Golden bonus (`**` / `++`) | Timed pickup worth `+30`, doesn't lengthen the snake |
+| Slow-Mo orb (`~~`) | Slows movement for 5 seconds |
+| Tail trimmer (`==`) | Appears at length 10+, gives `+15` and cuts 3 segments off your tail |
+
+**Customization:**
+
+* **Speed (`S` or `-Speed`):** `Chill` (135 ms), `Normal` (102 ms), `Hyper` (72 ms)
+* **Theme (`T` or `-Theme`):** `Emerald`, `Cyber`, `Sunset`, `Lavender`
+
+Start menu:
+
+| Key | Action |
+| :--- | :--- |
+| `Left` / `Right` or `A` / `D` | Cycle through the 6 modes |
+| `1` – `6` | Jump straight to a mode |
+| `S` | Cycle speed preset |
+| `T` | Cycle color theme |
+| `Enter` / `Space` | Start |
+| `Q` / `Esc` | Quit |
+
+In game and on the Game Over screen:
+
+| Key | Action |
+| :--- | :--- |
+| `W` `A` `S` `D` | Steer (Player 1 in 2P Versus, also works in 1P modes) |
+| `Arrow Keys` | Steer (Player 2 in 2P Versus, also works in 1P modes) |
+| `Space` / `P` | Pause / resume (also freezes the Blitz timer) |
+| `T` | Switch theme live |
+| `Esc` | Back to the mode menu |
+| `R` / `Enter` / `Space` | Retry (Game Over screen) |
+| `M` | Back to the mode menu (Game Over screen) |
+| `Q` | Quit to the terminal |
+
+### 3. `sysmon.ps1`: real-time system monitor
+
+A lightweight dashboard with Unicode progress meters and scrolling sparkline history graphs.
+
+* **CPU:** live usage % from a .NET `PerformanceCounter` (WMI fallback), color-coded bar and sparkline
+* **Memory:** used / total GB, percentage meter and sparkline
+* **Storage (`C:`):** used / total capacity and usage bar
+* **Network:** live `NET DOWN` and `NET UP` in B/s, KB/s or MB/s, with auto-scaling sparklines
+* **System info:** hostname, CPU model, uptime (days / hours / minutes) and a live clock
+
+| Key | Action |
+| :--- | :--- |
+| `Up Arrow` | Refresh faster (`-250ms`, minimum `250ms`) |
+| `Down Arrow` | Refresh slower (`+250ms`, maximum `5000ms`) |
+| `Q` / `Esc` | Quit |
+
+### 4. `weather.ps1`: terminal weather forecast
+
+An ASCII-art dashboard powered by the Open-Meteo geocoding and forecast APIs. **No API key needed**, and it defaults to **Algiers**.
+
+* **Current conditions:** temperature, feels-like, dew point, humidity, cloud cover, pressure (`hPa`), wind speed with a 16-point compass direction, gusts, and day / night ASCII art
+* **Daily highlights:** sunrise, sunset, color-coded max UV index and total precipitation (`mm`)
+* **Upcoming hours:** a 3-hour strip over the next 18 hours with condition, temperature and rain chance
+* **5-day outlook:** min / max temperature, rain chance, max wind and UV index
+
+| Key | Action |
+| :--- | :--- |
+| `R` | Refresh the current city |
+| `C` | Enter and switch to another city |
+| `Q` / `Esc` | Quit |
+
+> It needs an internet connection to reach `open-meteo.com`. If a city isn't found, press `C` and type its English name (e.g. `Algiers`, `London`, `Tokyo`).
+
+### 5. `life.ps1`: Conway's Game of Life
+
+A cellular automaton where cells live, die or are born each generation depending on their 8 neighbors (underpopulation, survival, overpopulation, reproduction).
+
+| Key | Action |
+| :--- | :--- |
+| `Arrow Keys` | Move the cursor |
+| `Enter` | Toggle the cell under the cursor |
+| `1` | Spawn a **Glider** |
+| `2` | Spawn a **Pulsar** |
+| `3` | Spawn a **Gosper Glider Gun** |
+| `Space` | Start / pause the simulation |
+| `N` | Step one generation |
+| `R` | Randomize the grid |
+| `X` | Clear the grid |
+| `C` | Cycle color theme |
+| `+` / `-` | Faster / slower |
+| `Q` / `Esc` | Quit |
+
+### 6. `clock.ps1` and `rain.ps1`
+
+**`clock.ps1`**: an oversized block clock with **Pomodoro**, **stopwatch**, **countdown** and **world time** modes. Defaults to Lavender (`#B4BEFE`). Add `-Seconds` to show `HH:mm:ss`.
 
 | Key | Action |
 | :--- | :--- |
 | `C` | Cycle colors |
 | `Q` / `Esc` | Quit |
 
-**`rain.ps1`**: terminal rain with shimmering bright drops, periodic ambient flashes, and light snow flurries.
+**`rain.ps1`**: terminal rain with shimmering bright drops, periodic ambient flashes and light snow flurries.
 
 | Key | Action |
 | :--- | :--- |
@@ -472,14 +630,74 @@ Two standalone PowerShell scripts in soft Catppuccin Mocha colors. They live in 
 | `+` / `-` | More / fewer drops |
 | `Q` / `Esc` | Quit |
 
-To install them by hand:
+### 7. `aquarium.ps1`, `donut.ps1` and `typing.ps1`
+
+* **`aquarium.ps1`**: an animated Catppuccin ASCII aquarium with fish feeding, bubbles and themes.
+* **`typing.ps1`**: a typing speed (WPM) and accuracy test. Your personal best is saved in `.typing_pb.json`.
+* **`donut.ps1`**: a spinning 3D ASCII torus with adjustable speed and color cycling.
+
+`donut.ps1` keys:
+
+| Key | Action |
+| :--- | :--- |
+| `Up` / `Down` or `+` / `-` | Rotation speed (`0.25x` to `3.00x`) |
+| `C` | Cycle Catppuccin color |
+| `Space` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+---
+
+### 🚀 The global `launcher` command
+
+`install.ps1` adds this to your profile for you (only once). To do it by hand, add this function to your PowerShell `$PROFILE`:
 
 ```powershell
-Copy-Item .\Scripts\clock.ps1 "$env:USERPROFILE\clock.ps1"
-Copy-Item .\Scripts\rain.ps1  "$env:USERPROFILE\rain.ps1"
+function launcher {
+    & "$env:USERPROFILE\Scripts\launcher.ps1" @args
+}
 ```
 
-> If PowerShell says "running scripts is disabled on this system", run `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser` once. They look best in Windows Terminal with the Nerd Font installed.
+Open your profile if you don't have one yet, then reload it:
+
+```powershell
+if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force | Out-Null }
+notepad $PROFILE
+. $PROFILE
+```
+
+**UTF-8 output is required.** Make sure your profile contains this line near the top:
+
+```powershell
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+```
+
+Windows PowerShell 5.1 defaults to legacy OEM / ANSI code pages (CP437, Windows-1252). Without UTF-8:
+
+* **Oh My Posh** dividers, git icons and Nerd Font glyphs turn into garbage characters (mojibake)
+* **Fastfetch** borders and icons get corrupted
+* **The scripts** can't draw their block elements (`█`, `▓`, `▒`, `▁`–`█`), weather symbols and the degree sign (`°`)
+* **Native `.exe` tools** (`fastfetch.exe`, `git`, ...) are decoded wrongly when piped
+
+### 🩹 Script troubleshooting
+
+| Problem | Fix |
+| :--- | :--- |
+| `running scripts is disabled on this system` | Run `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser` once |
+| "Mark of the Web" warning on downloaded files | Press `U` in `launcher`, or run `Get-ChildItem .\Scripts\*.ps1 \| Unblock-File` |
+| Garbled colors or raw `←[38;2;...` codes | Use **Windows Terminal** with a Nerd Font (Cascadia Mono or JetBrains Mono) and the UTF-8 line above in your profile |
+| Clipped borders or wrapped menus | The window is smaller than 68 × 22. Maximize it or resize the pane |
+| Cursor is invisible after a crash or `Ctrl+C` | Run `[Console]::Write("$([char]27)[?25h")`. Every script already restores it on exit |
+| `weather.ps1` times out or can't find the city | Check your internet connection, then press `C` and type the English city name |
+
+To copy the scripts by hand:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\Scripts" | Out-Null
+Copy-Item .\Scripts\*.ps1 "$env:USERPROFILE\Scripts\"
+Get-ChildItem "$env:USERPROFILE\Scripts\*.ps1" | Unblock-File
+```
+
+> Your high scores (`.snake_hs.json`) and typing best (`.typing_pb.json`) are saved next to the scripts. They are in `.gitignore`, and `backup.ps1` never copies them, so they stay private.
 
 ---
 
@@ -545,7 +763,7 @@ My-Windows11-Setup/
 ├── install.ps1                 # Installs apps + copies configs
 ├── backup.ps1                  # Copies your live configs into this repo
 ├── start-wm.ps1                # Starts Komorebi + whkd + YASB
-├── .gitignore
+├── .gitignore                  # Ignores backups, secrets and game save files
 ├── images/                     # Screenshots
 ├── Cava/
 │   └── config
@@ -562,8 +780,16 @@ My-Windows11-Setup/
 │   ├── Microsoft.PowerShell_profile.ps1          # Minimal (default)
 │   └── Microsoft.PowerShell_profile.classic.ps1  # Classic
 ├── Scripts/
-│   ├── clock.ps1               # Terminal block clock
-│   └── rain.ps1                # Terminal rain animation
+│   ├── launcher.ps1            # Interactive script menu (installed to ~\Scripts)
+│   ├── snake.ps1               # Arcade Snake (6 modes)
+│   ├── sysmon.ps1              # Real-time system monitor
+│   ├── weather.ps1             # Terminal weather forecast
+│   ├── life.ps1                # Conway's Game of Life
+│   ├── clock.ps1               # Block clock, Pomodoro, stopwatch
+│   ├── rain.ps1                # Terminal rain animation
+│   ├── aquarium.ps1            # ASCII aquarium
+│   ├── donut.ps1               # Spinning 3D torus
+│   └── typing.ps1              # Typing speed test
 ├── OhMyPosh/
 │   ├── catppuccin_mocha.omp.json   # Minimal (default)
 │   └── classic.omp.json            # Classic (capsules)
@@ -593,7 +819,7 @@ git commit -m "Update configs"
 git push
 ```
 
-`backup.ps1` replaces your weather API key with `YOUR_API_KEY_HERE` before copying, but always check `git diff` before pushing.
+`backup.ps1` also copies every `.ps1` from `~\Scripts` into the repo's `Scripts/` folder. It replaces your weather API key with `YOUR_API_KEY_HERE` before copying, but always check `git diff` before pushing.
 
 ---
 
