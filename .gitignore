@@ -12,8 +12,11 @@ repo-tree.txt
 # Personal save files written by the terminal games (high scores, personal bests)
 .snake_hs.json
 .typing_pb.json
+.tetris_hs.json
+.breakout_hs.json
 
 # Secrets (never commit these)
+
 .env
 *.key
 secrets.*
