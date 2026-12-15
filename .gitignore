@@ -14,6 +14,7 @@ repo-tree.txt
 .typing_pb.json
 .tetris_hs.json
 .breakout_hs.json
+.highway_hs.json
 
 # Secrets (never commit these)
 

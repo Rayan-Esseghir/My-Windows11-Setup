@@ -1,4 +1,5 @@
-﻿oh-my-posh init pwsh --config "C:\Users\PC\.config\oh-my-posh\catppuccin_mocha.omp.json" | Invoke-Expression
+﻿[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+oh-my-posh init pwsh --config "C:\Users\PC\.config\oh-my-posh\catppuccin_mocha.omp.json" | Invoke-Expression
 
 function fastfetch {
     $w = [Console]::WindowWidth
@@ -13,4 +14,9 @@ function fastfetch {
     }
 }
 
+function launcher {
+    & "C:\Projects\My-Win11-Setup\Scripts\launcher.ps1" @args
+}
 
+
+function launcher { & "C:\Projects\My-Win11-Setup\Scripts\launcher.ps1" @args }

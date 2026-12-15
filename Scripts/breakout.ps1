@@ -469,9 +469,8 @@ function Hit-Brick($G, $b, [int]$bi) {
     }
     $G.combo++
     if ($fire) { Destroy-Brick $G $bi $b.owner; return }
-    $G.bhp[$bi] = $hp - 1
-    if ($G.bhp[$bi] -le 0) { Destroy-Brick $G $bi $b.owner }
-    else { Add-Score $G $b.owner 5 }
+    if ($hp -le 1) { Destroy-Brick $G $bi $b.owner }
+    else { $G.bhp[$bi] = $hp - 1; Add-Score $G $b.owner 5 }
 }
 
 function Apply-Powerup($G, [int]$padIdx, [string]$type) {
@@ -509,7 +508,7 @@ function Paddle-Hit($G, $b, $pad) {
     $off = ($b.x - $pad.x) / $half
     if ([Math]::Abs($off) -gt 1.0) { return $false }
     $b.spd = [Math]::Min($G.maxSpeed, $b.spd + 0.12)
-    $b.vx = $b.spd * [Math]::Sin($off) * 2.0 + $pad.move * 5.0
+    $b.vx = $b.spd * [Math]::Sin($off) * 2.0 + $pad.move * 5.0 + ($rand.NextDouble() - 0.5) * 1.6
     $vyv = $b.spd * [Math]::Cos($off)
     $b.vy = if ($pad.dir -lt 0) { -$vyv } else { $vyv }
     $b.owner = $pad.id
@@ -549,11 +548,11 @@ function Step-Ball($G, $b, [double]$dt) {
 
         foreach ($pad in $G.pads) {
             if ($pad.dir -lt 0) {
-                if ($b.vy -gt 0 -and $b.y -lt $pad.y -and $ny -ge $pad.y) {
+                if ($b.vy -gt 0 -and $b.y -lt ($pad.y + 0.6) -and $ny -ge $pad.y) {
                     if (Paddle-Hit $G $b $pad) { $ny = $pad.y - 0.01 }
                 }
             } else {
-                if ($b.vy -lt 0 -and $b.y -ge ($pad.y + 1) -and $ny -lt ($pad.y + 1)) {
+                if ($b.vy -lt 0 -and $b.y -ge ($pad.y + 0.4) -and $ny -lt ($pad.y + 1)) {
                     if (Paddle-Hit $G $b $pad) { $ny = $pad.y + 1.01 }
                 }
             }
@@ -850,7 +849,7 @@ function Render-Game($G) {
         if ($bx -lt 0 -or $bx -ge $FLW -or $by -lt 0 -or $by -ge $FLH) { continue }
         $bi = ($by + 1) * $FW + $bx + 1
         if ($G.time -lt $G.fireUntil[$b.owner]) { $curG[$bi] = 64; $curC[$bi] = $cl.fire }
-        else { $curG[$bi] = 79; $curC[$bi] = $cl.ball }
+        else { $curG[$bi] = 0x25CF; $curC[$bi] = $cl.ball }
     }
     # launch prompt
     $anyStuck = $false; $prompt = ''
