@@ -50,6 +50,8 @@ foreach ($item in $items) {
     Write-Host "backed up -> $($item.To)" -ForegroundColor Green
 }
 
+# Note: the Scripts folder lives inside the repo, so there is nothing to copy for it.
+
 # Flow Launcher themes you added yourself (all .xaml files)
 $themeSrc = "$env:APPDATA\FlowLauncher\Themes"
 if (Test-Path $themeSrc) {
@@ -61,19 +63,6 @@ if (Test-Path $themeSrc) {
     }
 } else {
     Write-Warning "Skipped (not found): $themeSrc"
-}
-
-# Terminal scripts and games (every .ps1 in ~\Scripts). High-score files are not copied.
-$scriptsSrc  = "$UserHome\Scripts"
-$scriptsDest = Join-Path $Repo "Scripts"
-if ((Test-Path $scriptsSrc) -and ((Resolve-Path $scriptsSrc).Path -ne (Resolve-Path $scriptsDest -ErrorAction SilentlyContinue).Path)) {
-    New-Item -ItemType Directory -Path $scriptsDest -Force | Out-Null
-    Get-ChildItem $scriptsSrc -Filter *.ps1 | ForEach-Object {
-        Copy-Item -LiteralPath $_.FullName -Destination $scriptsDest -Force   # byte-for-byte, keeps the BOM
-        Write-Host "backed up -> Scripts\$($_.Name)" -ForegroundColor Green
-    }
-} elseif (-not (Test-Path $scriptsSrc)) {
-    Write-Warning "Skipped (not found): $scriptsSrc  (if you edit the scripts inside the repo, nothing to do)"
 }
 
 # start-wm.ps1 is already in the repo root, nothing to do for it.

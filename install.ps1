@@ -182,28 +182,16 @@ if (-not $SkipConfigs) {
     # Cava
     Copy-Config "$Repo\Cava\config" "$UserHome\.config\cava\config"
 
-    # Terminal scripts and games -> ~\Scripts (launcher, snake, sysmon, weather, life, clock, rain, ...)
-    # Every .ps1 in the repo's Scripts folder is copied, so new scripts are picked up automatically.
+    # Terminal scripts (launcher, games, screensavers) -> ~\Scripts
+    # Files are copied as they are (keeps their encoding), then unblocked so PowerShell will run them.
     $scriptsDest = "$UserHome\Scripts"
-    Get-ChildItem "$Repo\Scripts" -Filter *.ps1 -ErrorAction SilentlyContinue | ForEach-Object {
-        Copy-Config $_.FullName "$scriptsDest\$($_.Name)" -Bom
-    }
-    if (Test-Path $scriptsDest) {
-        Get-ChildItem $scriptsDest -Filter *.ps1 | Unblock-File   # removes the "downloaded file" warning
-    }
-
-    # Make sure the profile has the `launcher` command (added once, never duplicated)
-    $profilePath = "$Docs\WindowsPowerShell\Microsoft.PowerShell_profile.ps1"
-    if ((Test-Path $profilePath) -and (Test-Path "$scriptsDest\launcher.ps1")) {
-        $profileText = [IO.File]::ReadAllText($profilePath)
-        if ($profileText -notmatch 'function\s+launcher') {
-            $launcherFn = "`r`n`r`nfunction launcher {`r`n    & `"`$env:USERPROFILE\Scripts\launcher.ps1`" @args`r`n}`r`n"
-            [IO.File]::WriteAllText($profilePath, $profileText.TrimEnd() + $launcherFn, (New-Object System.Text.UTF8Encoding $true))
-            Write-Host "  added the 'launcher' command to your profile" -ForegroundColor Green
-        }
-        if ($profileText -notmatch 'OutputEncoding') {
-            Write-Warning "Your profile has no [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 line. Add it, or the scripts will show broken characters."
-        }
+    if (Test-Path "$Repo\Scripts") {
+        New-Item -ItemType Directory -Path $scriptsDest -Force | Out-Null
+        Copy-Item "$Repo\Scripts\*" $scriptsDest -Recurse -Force
+        Get-ChildItem $scriptsDest -Recurse -Filter *.ps1 | Unblock-File
+        Write-Host "  copied -> $scriptsDest" -ForegroundColor Green
+    } else {
+        Write-Warning "Scripts folder not found in the repo."
     }
 
     # Flow Launcher theme (select it in Flow Launcher > Settings > Theme)
@@ -228,4 +216,4 @@ Write-Host "  1. Edit $UserHome\.config\yasb\config.yaml  (weather api_key + wal
 Write-Host "  2. Install btop4win (see the README)"
 Write-Host "  3. Flow Launcher > Settings > Theme > Catppuccin_Mocha"
 Write-Host "  4. Open a new terminal, then run .\start-wm.ps1"
-Write-Host "  5. Open a new terminal and type  launcher  to run the terminal scripts and games"
+Write-Host "  5. Try the terminal scripts:  ~\Scripts\launcher.ps1"
