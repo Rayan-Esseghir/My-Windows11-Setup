@@ -1,10 +1,9 @@
 ﻿<#
 .SYNOPSIS
-    Dynamic Terminal Scripts Launcher with auto-discovery, live refresh, search, and argument support.
+    Fast Terminal Scripts Launcher with auto-discovery, search, and argument support.
 .DESCRIPTION
-    Automatically discovers all .ps1 scripts in the target folder (including newly added ones),
-    extracts descriptions from script headers (.SYNOPSIS, # Description:, or comment blocks),
-    and lets you filter, inspect parameters, unblock, and launch scripts interactively.
+    Instantly discovers all .ps1 scripts in the target folder using .NET I/O,
+    extracts concise descriptions, and launches scripts interactively.
     Compatible with Windows PowerShell 5.1 and PowerShell 7+.
 #>
 param(
@@ -26,99 +25,110 @@ $subtext  = "$esc[38;2;166;173;200m"
 $dim      = "$esc[38;2;88;91;112m"
 $selBg    = "$esc[48;2;49;50;68m"
 
-# Built-in fallback descriptions for known scripts (case-insensitive)
+# Short, punchy fallback descriptions for known scripts (case-insensitive)
 $builtInDescriptions = @{
-    "bomberman.ps1"   = "2P/AI/1P Bomberman with 5 maps, TNT barrels, power-ups & Sudden Death"
-    "bomberman_2.ps1" = "2P/AI/1P Bomberman with 5 maps, TNT barrels, power-ups & Sudden Death"
-    "breakout.ps1"    = "7-mode Breakout (Classic, Endless, Blitz, Chaos, Co-op, Versus, CPU)"
-    "clock.ps1"       = "Oversized digital clock, Pomodoro, stopwatch, countdown & world time"
-    "matrix.ps1"      = "Digital rain screensaver with 6 colors & adjustable density/speed"
-    "cmatrix.ps1"     = "Digital rain screensaver with 6 colors & adjustable density/speed"
-    "donut.ps1"       = "3D spinning ASCII torus with variable speed & Catppuccin colors"
-    "fire.ps1"        = "Animated ASCII fire, ice & plasma heat-propagation effect"
-    "garden.ps1"      = "35 procedurally grown animated ASCII trees with day/night & weather"
-    "tree.ps1"        = "35 procedurally grown animated ASCII trees with day/night & weather"
-    "trees.ps1"       = "35 procedurally grown animated ASCII trees with day/night & weather"
-    "bonsai.ps1"      = "35 procedurally grown animated ASCII trees with day/night & weather"
-    "lavat.ps1"       = "Smooth metaball lava lamp with 4 color themes & adjustable blobs"
-    "lava.ps1"        = "Smooth metaball lava lamp with 4 color themes & adjustable blobs"
-    "lavalamp.ps1"    = "Smooth metaball lava lamp with 4 color themes & adjustable blobs"
-    "life.ps1"        = "Conway's Game of Life with glider guns, pulsars & interactive drawing"
-    "aquarium.ps1"    = "Animated ASCII aquarium with feeding, bubbles & color themes"
-    "sysmon.ps1"      = "Live CPU, RAM, disk & network sparkline monitor"
-    "weather.ps1"     = "Current conditions & 3-day forecast with ASCII weather art"
-    "typing.ps1"      = "Terminal typing speed & accuracy test with personal best tracking"
+    "bomberman.ps1"   = "Bomberman (1P/2P/AI, 5 maps)"
+    "bomberman_2.ps1" = "Bomberman (1P/2P/AI, 5 maps)"
+    "breakout.ps1"    = "7-mode Breakout arcade game"
+    "clock.ps1"       = "Digital clock, Pomodoro & timers"
+    "matrix.ps1"      = "Digital rain screensaver"
+    "cmatrix.ps1"     = "Digital rain screensaver"
+    "donut.ps1"       = "3D spinning ASCII torus"
+    "fire.ps1"        = "ASCII fire, ice & plasma effect"
+    "garden.ps1"      = "35 animated procedural ASCII trees"
+    "tree.ps1"        = "35 animated procedural ASCII trees"
+    "trees.ps1"       = "35 animated procedural ASCII trees"
+    "bonsai.ps1"      = "35 animated procedural ASCII trees"
+    "lavat.ps1"       = "Metaball lava lamp visualizer"
+    "lava.ps1"        = "Metaball lava lamp visualizer"
+    "lavalamp.ps1"    = "Metaball lava lamp visualizer"
+    "life.ps1"        = "Conway's Game of Life"
+    "aquarium.ps1"    = "Animated ASCII aquarium"
+    "sysmon.ps1"      = "Live CPU, RAM & network monitor"
+    "weather.ps1"     = "Weather & 3-day ASCII forecast"
+    "typing.ps1"      = "Typing speed & accuracy test"
     "typingduel.ps1"  = "Terminal typing duel game"
-    "snake.ps1"       = "Classic terminal Snake game with persistent high score"
-    "pipes.ps1"       = "3D box-drawing pipes screensaver"
-    "battleship.ps1"  = "Terminal Battleship naval strategy game"
-    "highway.ps1"     = "Terminal highway dodging arcade game"
-    "picopark.ps1"    = "Terminal cooperative puzzle-platformer"
-    "tank_arena.ps1"  = "Terminal tank battle arena game"
+    "snake.ps1"       = "Classic Snake with high scores"
+    "pipes.ps1"       = "3D pipes screensaver"
+    "battleship.ps1"  = "Naval Battleship strategy game"
+    "highway.ps1"     = "Highway traffic dodging game"
+    "picopark.ps1"    = "Co-op puzzle platformer"
+    "tank_arena.ps1"  = "Tank battle arena game"
+}
+
+$rxDesc     = [regex]::new('(?im)^\s*#\s*Description\s*:\s*(.+)$', [System.Text.RegularExpressions.RegexOptions]::Compiled)
+$rxSynopsis = [regex]::new('(?is)\.SYNOPSIS\s*\r?\n\s*([^\r\n]+)', [System.Text.RegularExpressions.RegexOptions]::Compiled)
+$rxBlock    = [regex]::new('(?s)^\s*<#(.*?)#>', [System.Text.RegularExpressions.RegexOptions]::Compiled)
+$rxParam    = [regex]::new('(?is)param\s*\((.*?)\)', [System.Text.RegularExpressions.RegexOptions]::Compiled)
+$rxVar      = [regex]::new('\$([A-Za-z_][A-Za-z0-9_]*)', [System.Text.RegularExpressions.RegexOptions]::Compiled)
+
+function Read-ScriptHead([string]$path, [int]$maxLines = 45) {
+    $sb = [System.Text.StringBuilder]::new(1024)
+    $sr = $null
+    try {
+        $sr = [System.IO.StreamReader]::new($path)
+        for ($i = 0; $i -lt $maxLines -and -not $sr.EndOfStream; $i++) {
+            [void]$sb.AppendLine($sr.ReadLine())
+        }
+    } catch {
+        return ""
+    } finally {
+        if ($null -ne $sr) { $sr.Dispose() }
+    }
+    return $sb.ToString()
 }
 
 function Get-ScriptMetadata([System.IO.FileInfo]$file) {
+    $key    = $file.Name.ToLowerInvariant()
     $desc   = ""
-    $params = @()
-    $head   = ""
-
-    try {
-        $lines = Get-Content -Path $file.FullName -TotalCount 60 -ErrorAction Stop
-        $head  = ($lines -join "`n")
-    } catch {
-        $head = ""
-    }
+    $params = [System.Collections.ArrayList]::new()
+    $head   = Read-ScriptHead $file.FullName 45
 
     if (-not [string]::IsNullOrWhiteSpace($head)) {
-        # 1. Explicit "# Description: ..." comment anywhere in the top 60 lines
-        if ($head -match '(?im)^\s*#\s*Description\s*:\s*(.+)$') {
-            $desc = $Matches[1].Trim()
-        }
-        # 2. PowerShell comment-based help ".SYNOPSIS"
-        elseif ($head -match '(?is)\.SYNOPSIS\s*\r?\n\s*([^\r\n]+)') {
-            $desc = $Matches[1].Trim()
-        }
-        # 3. First meaningful line inside a leading <# ... #> block comment
-        elseif ($head -match '(?s)^\s*<#(.*?)#>') {
-            $blockLines = $Matches[1] -split "\r?\n"
-            foreach ($bl in $blockLines) {
-                $clean = $bl.Trim()
-                if ($clean.Length -gt 0 -and -not $clean.StartsWith('.')) {
-                    $desc = $clean
-                    break
+        # Prefer built-in short description if available; otherwise parse header comments
+        if ($builtInDescriptions.ContainsKey($key)) {
+            $desc = $builtInDescriptions[$key]
+        } else {
+            $m = $rxDesc.Match($head)
+            if ($m.Success) {
+                $desc = $m.Groups[1].Value.Trim()
+            } else {
+                $m = $rxSynopsis.Match($head)
+                if ($m.Success) {
+                    $desc = $m.Groups[1].Value.Trim()
+                } else {
+                    $m = $rxBlock.Match($head)
+                    if ($m.Success) {
+                        foreach ($bl in ($m.Groups[1].Value -split "\r?\n")) {
+                            $clean = $bl.Trim()
+                            if ($clean.Length -gt 0 -and -not $clean.StartsWith('.')) {
+                                $desc = $clean
+                                break
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        # Extract parameter names from param(...) block (lightweight regex, no execution)
-        if ($head -match '(?is)param\s*\((.*?)\)') {
-            $pBlock = $Matches[1]
-            $pMatches = [regex]::Matches($pBlock, '\$([A-Za-z_][A-Za-z0-9_]*)')
+        $pmBlock = $rxParam.Match($head)
+        if ($pmBlock.Success) {
             $seen = @{}
-            foreach ($pm in $pMatches) {
+            foreach ($pm in $rxVar.Matches($pmBlock.Groups[1].Value)) {
                 $pName = "-" + $pm.Groups[1].Value
                 if (-not $seen.ContainsKey($pName)) {
                     $seen[$pName] = $true
-                    $params += $pName
+                    [void]$params.Add($pName)
                 }
             }
         }
-    }
-
-    # 4. Fallback to built-in description dictionary
-    $key = $file.Name.ToLowerInvariant()
-    if ([string]::IsNullOrWhiteSpace($desc) -and $builtInDescriptions.ContainsKey($key)) {
+    } elseif ($builtInDescriptions.ContainsKey($key)) {
         $desc = $builtInDescriptions[$key]
     }
 
-    # 5. Final fallback for any brand-new script without comments
     $sizeKb = [Math]::Round($file.Length / 1KB, 1)
     if ([string]::IsNullOrWhiteSpace($desc)) {
-        if ($params.Count -gt 0) {
-            $desc = "PowerShell script ($sizeKb KB) | Params: $($params -join ', ')"
-        } else {
-            $desc = "PowerShell script ($sizeKb KB)"
-        }
+        $desc = "PowerShell script ($sizeKb KB)"
     }
 
     return [PSCustomObject]@{
@@ -138,20 +148,33 @@ function Get-ScriptCatalog([string]$dir) {
         "launcher.ps1"
     }
 
-    $files = @(Get-ChildItem -Path $dir -Filter "*.ps1" -File -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -ine $selfName } |
-        Sort-Object Name)
+    if (-not [System.IO.Directory]::Exists($dir)) { return ,([object[]]@()) }
 
-    $result = @()
+    $di    = [System.IO.DirectoryInfo]::new($dir)
+    $files = $di.GetFiles("*.ps1")
+    [Array]::Sort($files, [Comparison[System.IO.FileInfo]]{
+        param($a, $b)
+        [string]::Compare($a.Name, $b.Name, [StringComparison]::OrdinalIgnoreCase)
+    })
+
+    $list = [System.Collections.ArrayList]::new($files.Length)
     foreach ($f in $files) {
-        $result += (Get-ScriptMetadata $f)
+        if (-not $f.Name.Equals($selfName, [StringComparison]::OrdinalIgnoreCase)) {
+            [void]$list.Add((Get-ScriptMetadata $f))
+        }
     }
-    return ,([object[]]$result)
+    return ,([object[]]$list.ToArray())
 }
 
 function Get-DirSignature([string]$dir) {
-    $items = @(Get-ChildItem -Path $dir -Filter "*.ps1" -File -ErrorAction SilentlyContinue | Sort-Object Name)
-    return (($items | ForEach-Object { "$($_.Name):$($_.Length):$($_.LastWriteTimeUtc.Ticks)" }) -join "|")
+    if (-not [System.IO.Directory]::Exists($dir)) { return "" }
+    $di    = [System.IO.DirectoryInfo]::new($dir)
+    $files = $di.GetFiles("*.ps1")
+    $sb    = [System.Text.StringBuilder]::new($files.Length * 32)
+    foreach ($f in $files) {
+        [void]$sb.Append($f.Name).Append(':').Append($f.Length).Append(':').Append($f.LastWriteTimeUtc.Ticks).Append('|')
+    }
+    return $sb.ToString()
 }
 
 function Get-FilteredScripts {
@@ -162,11 +185,13 @@ function Get-FilteredScripts {
     if ($null -eq $Catalog -or $Catalog.Count -eq 0) { return ,([object[]]@()) }
     if ([string]::IsNullOrWhiteSpace($Query)) { return ,([object[]]$Catalog) }
     $q = $Query.Trim().ToLowerInvariant()
-    $matched = @($Catalog | Where-Object {
-        $_.Name.ToLowerInvariant().Contains($q) -or
-        $_.Description.ToLowerInvariant().Contains($q)
-    })
-    return ,([object[]]$matched)
+    $matched = [System.Collections.ArrayList]::new()
+    foreach ($item in $Catalog) {
+        if ($item.Name.ToLowerInvariant().Contains($q) -or $item.Description.ToLowerInvariant().Contains($q)) {
+            [void]$matched.Add($item)
+        }
+    }
+    return ,([object[]]$matched.ToArray())
 }
 
 $catalog      = Get-ScriptCatalog $ScriptsDir
@@ -184,16 +209,16 @@ $lastPoll     = Get-Date
 [Console]::Write("$esc[?25l$esc[2J")
 try {
     while ($true) {
-        # Live-watch for newly added, edited, or deleted .ps1 files every 1.5s
+        # Live-watch for newly added, edited, or deleted .ps1 files every 2s
         $now = Get-Date
-        if (($now - $lastPoll).TotalMilliseconds -ge 1500) {
+        if (($now - $lastPoll).TotalMilliseconds -ge 2000) {
             $lastPoll = $now
             $newSig = Get-DirSignature $ScriptsDir
             if ($newSig -ne $dirSig) {
                 $dirSig  = $newSig
                 $catalog = Get-ScriptCatalog $ScriptsDir
-                $statusMsg   = "Detected folder change - script list updated ($($catalog.Count) scripts)"
-                $statusUntil = $now.AddSeconds(3)
+                $statusMsg   = "Folder updated ($($catalog.Count) scripts)"
+                $statusUntil = $now.AddSeconds(2.5)
                 $needsRedraw = $true
             }
         }
@@ -215,18 +240,18 @@ try {
 
         if ($needsRedraw) {
             $needsRedraw = $false
-            [int]$boxW = [Math]::Min(86, $w - 4)
+            [int]$boxW = [Math]::Min(82, $w - 4)
             [int]$left = [Math]::Max(2, [int](($w - $boxW) / 2))
             [int]$top  = 2
 
-            # Dynamic filename column width so long script names fit cleanly
+            # Dynamic filename column width
             [int]$nameColW = 16
             foreach ($sc in $visibleScripts) {
                 if (($sc.Name.Length + 2) -gt $nameColW) { $nameColW = $sc.Name.Length + 2 }
             }
             $nameColW = [Math]::Min($nameColW, [Math]::Max(14, [int]($boxW * 0.34)))
 
-            $sb = New-Object System.Text.StringBuilder
+            $sb = [System.Text.StringBuilder]::new(2048)
             $countTag = "$($visibleScripts.Count)/$($catalog.Count)"
             [void]$sb.Append("$esc[$top;${left}H$esc[2K$mauve TERMINAL SCRIPTS LAUNCHER  $teal[$countTag]  $dim($ScriptsDir)$reset")
 
@@ -246,9 +271,9 @@ try {
                     [void]$sb.Append("$esc[$($listTop + $vi);${left}H$esc[2K")
                 }
                 $emptyMsg = if ($catalog.Count -eq 0) {
-                    "No .ps1 scripts found in $ScriptsDir (drop any .ps1 file here!)"
+                    "No .ps1 scripts found in $ScriptsDir"
                 } else {
-                    "No scripts match filter '$filterText' (press Esc to clear)"
+                    "No scripts match '$filterText' (press Esc to clear)"
                 }
                 [void]$sb.Append("$esc[$($listTop + 1);${left}H$esc[2K$peach $emptyMsg$reset")
             } else {
@@ -310,7 +335,7 @@ try {
         }
 
         if (-not [Console]::KeyAvailable) {
-            Start-Sleep -Milliseconds 50
+            Start-Sleep -Milliseconds 35
             continue
         }
 
@@ -349,25 +374,24 @@ try {
             'K'         { if ($visibleScripts.Count -gt 0) { $selIdx = ($selIdx - 1 + $visibleScripts.Count) % $visibleScripts.Count } }
             'DownArrow' { if ($visibleScripts.Count -gt 0) { $selIdx = ($selIdx + 1) % $visibleScripts.Count } }
             'J'         { if ($visibleScripts.Count -gt 0) { $selIdx = ($selIdx + 1) % $visibleScripts.Count } }
-            'Oem2'      { $inSearch = $true } # '/' key
+            'Oem2'      { $inSearch = $true }
             'F'         { $inSearch = $true }
             'R' {
                 $catalog     = Get-ScriptCatalog $ScriptsDir
                 $dirSig      = Get-DirSignature $ScriptsDir
-                $statusMsg   = "Refreshed: $($catalog.Count) scripts found."
-                $statusUntil = (Get-Date).AddSeconds(2.5)
+                $statusMsg   = "Refreshed ($($catalog.Count) scripts)"
+                $statusUntil = (Get-Date).AddSeconds(2)
                 [Console]::Write("$esc[2J")
             }
             'U' {
                 Get-ChildItem -Path $ScriptsDir -Filter "*.ps1" -File -ErrorAction SilentlyContinue |
                     Unblock-File -ErrorAction SilentlyContinue
-                $statusMsg   = "Unblocked all .ps1 files in $ScriptsDir"
-                $statusUntil = (Get-Date).AddSeconds(2.5)
+                $statusMsg   = "Unblocked all .ps1 files"
+                $statusUntil = (Get-Date).AddSeconds(2)
             }
             'A' {
                 if ($visibleScripts.Count -gt 0) {
                     $chosen = $visibleScripts[$selIdx]
-                    Unblock-File -Path $chosen.FullName -ErrorAction SilentlyContinue
                     [Console]::Write("$esc[2J$esc[H$esc[?25h")
                     Write-Host "Launch: $($chosen.Name)" -ForegroundColor Cyan
                     if ($chosen.Params -ne "") {
@@ -378,7 +402,6 @@ try {
                         if ([string]::IsNullOrWhiteSpace($argStr)) {
                             & $chosen.FullName
                         } else {
-                            # Parse arguments cleanly and invoke
                             $argTokens = [System.Management.Automation.PSParser]::Tokenize($argStr, [ref]$null)
                             $splatArgs = @()
                             foreach ($tok in $argTokens) { $splatArgs += $tok.Content }
@@ -389,7 +412,6 @@ try {
                         Write-Host "Press any key to return to launcher..."
                         $null = [Console]::ReadKey($true)
                     }
-                    # Re-scan after returning in case scripts changed
                     $catalog = Get-ScriptCatalog $ScriptsDir
                     $dirSig  = Get-DirSignature $ScriptsDir
                     [Console]::Write("$esc[?25l$esc[2J")
@@ -398,7 +420,6 @@ try {
             'Enter' {
                 if ($visibleScripts.Count -gt 0) {
                     $chosen = $visibleScripts[$selIdx]
-                    Unblock-File -Path $chosen.FullName -ErrorAction SilentlyContinue
                     [Console]::Write("$esc[2J$esc[H$esc[?25h")
                     try {
                         & $chosen.FullName
@@ -407,7 +428,6 @@ try {
                         Write-Host "Press any key to return to launcher..."
                         $null = [Console]::ReadKey($true)
                     }
-                    # Re-scan after returning in case scripts changed
                     $catalog = Get-ScriptCatalog $ScriptsDir
                     $dirSig  = Get-DirSignature $ScriptsDir
                     [Console]::Write("$esc[?25l$esc[2J")
