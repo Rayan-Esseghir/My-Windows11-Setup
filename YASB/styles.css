@@ -295,6 +295,16 @@
     margin-right: 4px;
 }
 
+/* .memory-widget .label.status-low,
+.memory-widget .icon.status-low {
+    color: #cba6f7;
+}
+
+.memory-widget .label.status-medium,
+.memory-widget .icon.status-medium {
+    color: #f9e2af;
+} */
+
 .memory-widget .label.status-high,
 .memory-widget .icon.status-high {
     color: #fab387;
