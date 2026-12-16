@@ -1,77 +1,81 @@
 # My Windows 11 Setup
 
-A complete guide to my Windows 11 customization: a tiling window manager, a custom status bar, a pastel **Catppuccin Mocha** terminal, and all the little tweaks that make it clean and productive.
+A complete guide to my Windows 11 customization: a tiling window manager, a custom status bar, a pastel **Catppuccin Mocha** terminal, a set of terminal games and tools, and all the little tweaks that make it clean and productive.
 
 <div align="center">
-  <img src="images/desktop.jpg" width="100%" alt="My Windows 11 desktop"/>
+<img src="images/desktop.jpg" width="100%" alt="My Windows 11 desktop"/>
 </div>
 
-## 📄 Table of Contents
+## Table of Contents
 
-- [Gallery](#-gallery)
-- [What's in this setup](#-whats-in-this-setup)
-- [Quick install](#-quick-install-recommended)
-- [Manual installation](#-manual-installation)
-- [Keybindings](#-keybindings)
-- [Terminal scripts (launcher, games, screensavers)](#-terminal-scripts)
-- [Windows tweaks](#-windows-tweaks)
-- [Startup automation](#-startup-automation)
-- [Color palette](#-color-palette)
-- [Repo structure](#-repo-structure)
-- [Updating this repo](#-updating-this-repo)
-- [Troubleshooting](#-troubleshooting)
-- [License](#-license)
-- [Credits](#-credits--helpful-resources)
+- [Gallery](#gallery)
+- [What's in this setup](#whats-in-this-setup)
+- [Quick install (recommended)](#quick-install-recommended)
+- [Manual installation](#manual-installation)
+- [Keybindings](#keybindings)
+- [Terminal scripts and games](#terminal-scripts-and-games)
+- [Windows tweaks](#windows-tweaks)
+- [Startup automation](#startup-automation)
+- [Color palette](#color-palette)
+- [Repo structure](#repo-structure)
+- [Updating this repo](#updating-this-repo)
+- [Troubleshooting](#troubleshooting)
+- [Credits](#credits--helpful-resources)
+- [License](#license)
 
 ---
 
-## 🖼️ Gallery
+## Gallery
 
 <div align="center">
-  <img src="images/yasb.png" width="100%" alt="YASB status bar"/>
-  <br><sub>YASB status bar</sub>
+<img src="images/yasb.png" width="100%" alt="YASB status bar"/>
+<br><sub>YASB status bar</sub>
 </div>
 
 ### Tiling layouts (Komorebi)
 
 <div align="center">
-  <img src="images/bsp.jpg" width="32%" alt="BSP layout"/>
-  <img src="images/Grid.jpg" width="32%" alt="Grid layout"/>
-  <img src="images/wstack.jpg" width="32%" alt="Ultrawide stack layout"/>
-  <br><sub>BSP &nbsp;·&nbsp; Grid &nbsp;·&nbsp; Ultrawide stack (W-STACK)</sub>
+<img src="images/bsp.jpg" width="32%" alt="BSP layout"/>
+<img src="images/Grid.jpg" width="32%" alt="Grid layout"/>
+<img src="images/wstack.jpg" width="32%" alt="Ultrawide stack layout"/>
+<br><sub>BSP &nbsp;·&nbsp; Grid &nbsp;·&nbsp; Ultrawide stack (W-STACK)</sub>
 </div>
 
 ### YASB popups
 
 <div align="center">
-  <img src="images/weather.png" width="32%" alt="Weather card"/>
-  <img src="images/calendar.png" width="32%" alt="Calendar"/>
-  <img src="images/power_menu.png" width="32%" alt="Power menu"/>
-  <br><sub>Weather &nbsp;·&nbsp; Calendar &nbsp;·&nbsp; Power menu</sub>
+<img src="images/weather.png" width="32%" alt="Weather card"/>
+<img src="images/calendar.png" width="32%" alt="Calendar"/>
+<img src="images/power_menu.png" width="32%" alt="Power menu"/>
+<br><sub>Weather &nbsp;·&nbsp; Calendar &nbsp;·&nbsp; Power menu</sub>
 </div>
 
 ### Wallpapers, launcher and terminal
 
 <div align="center">
-  <img src="images/wallpapers.jpg" width="49%" alt="Wallpaper gallery"/>
-  <img src="images/flow_luncher.jpg" width="49%" alt="Flow Launcher"/>
-  <br><sub>Wallpaper gallery (<code>Alt + W</code>) &nbsp;·&nbsp; Flow Launcher (<code>Alt + Space</code>)</sub>
-  <br><br>
-  <img src="images/terminal.jpg" width="100%" alt="Windows Terminal with Fastfetch and the Minimal prompt"/>
-  <br><sub>Windows Terminal with Fastfetch and the Minimal prompt</sub>
-  <br><br>
-  <img src="images/cava_clock_rain.jpg" width="100%" alt="Cava, clock and rain in the terminal"/>
-  <br><sub>Cava, the terminal clock and the rain animation</sub>
-  <br><br>
-  <img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in the Grid layout running the script launcher and games"/>
-  <br><sub>Grid layout with nine terminals: the script launcher and some of the games</sub>
+<img src="images/wallpapers.jpg" width="49%" alt="Wallpaper gallery"/>
+<img src="images/flow_luncher.jpg" width="49%" alt="Flow Launcher"/>
+<br><sub>Wallpaper gallery (<code>Alt + W</code>) &nbsp;·&nbsp; Flow Launcher (<code>Alt + Space</code>)</sub>
+<br><br>
+<img src="images/terminal.jpg" width="100%" alt="Windows Terminal with Fastfetch and the Minimal prompt"/>
+<br><sub>Windows Terminal with Fastfetch and the Minimal prompt</sub>
+<br><br>
+<img src="images/cava_clock_rain.jpg" width="100%" alt="Cava and the terminal clock"/>
+<br><sub>Cava and the terminal clock</sub>
+</div>
+
+### Terminal scripts and games
+
+<div align="center">
+<img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in a Komorebi Grid layout running the launcher and terminal games"/>
+<br><sub>Nine terminals in the Grid layout: the launcher, games, animations and tools, all running at once</sub>
 </div>
 
 ---
 
-## ✨ What's in this setup
+## What's in this setup
 
-| 🏷️ Name | ✨ Source | 📦 Installed with |
+| Name | Source | Installed with |
 | :--- | :--- | :--- |
 | Status Bar | [YASB](https://github.com/amnweb/yasb) | Scoop (`extras`) |
 | Taskbar Hider | [THide](https://github.com/amnweb/thide) | MSI (GitHub release) |
@@ -100,12 +104,18 @@ Yazi's optional helpers (`7zip`, `ffmpeg`, `jq`, `fd`, `ripgrep`, `fzf`, `zoxide
 
 ---
 
-## 🚀 Quick install (recommended)
+## Quick install (recommended)
 
 > [!WARNING]
 > Read the scripts before running them, and back up your own configs first. The installer makes a `.bak` copy of every file it replaces.
 
-Run in a **normal** (non-admin) PowerShell window:
+**1. Install Git** (skip if you have it), then open Windows Terminal once:
+
+```powershell
+winget install --id Git.Git -e
+```
+
+**2. Clone the repo and run the installer** in a **normal** (non-admin) PowerShell window:
 
 ```powershell
 git clone https://github.com/Rayan-Esseghir/My-Windows11-Setup.git
@@ -113,46 +123,48 @@ cd My-Windows11-Setup
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Add `-Extras` to also install TranslucentTB:
+### Options
+
+| Switch | What it does |
+| :--- | :--- |
+| `-Extras` | Also installs TranslucentTB |
+| `-HideTaskbar` | Also installs [THide](#hide-the-windows-taskbar-thide). It asks for admin permission once, because it uses an MSI installer |
+| `-Style Minimal` / `-Style Classic` | Picks the [prompt style](#step-9-powershell-profile-oh-my-posh-and-fastfetch). **Minimal** is the default |
+| `-SkipApps` | Doesn't install any apps (only copies configs) |
+| `-SkipConfigs` | Doesn't copy any configs (only installs apps) |
+
+Example with several switches:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Extras
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Extras -HideTaskbar -Style Classic
 ```
 
-Pick a prompt style with `-Style` (see [prompt styles](#9%EF%B8%8F%E2%83%A3-powershell-profile-oh-my-posh-and-fastfetch)). **Minimal** is the default:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Style Classic
-```
-
-Add `-HideTaskbar` to also install [THide](#-hide-the-windows-taskbar-thide) (it hides the Windows taskbar so only the YASB bar is left). It asks for admin permission once, because it uses an MSI installer:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -HideTaskbar
-```
-
-The script:
+### What the script does
 
 1. Installs **Scoop** (if missing), adds the `extras` bucket, and installs `git`, `7zip`, `komorebi`, `whkd` and `yasb`
 2. Installs the **winget** apps listed above
 3. Installs the **JetBrainsMono Nerd Font**
-4. Copies every config to the right folder, replacing `C:\Users\PC` inside the files with **your** user folder
-5. Downloads Komorebi's application rules (`komorebic fetch-asc`)
+4. Copies every config to the right folder, replacing `C:\Users\PC` inside the files with **your** user folder (a `.bak` copy is kept of anything it replaces)
+5. Sets `KOMOREBI_CONFIG_HOME` and downloads Komorebi's application rules (`komorebic fetch-asc`)
+6. Copies the [terminal scripts and games](#terminal-scripts-and-games) to `~\Scripts`, unblocks them and adds the `launcher` command to your profile
 
-Then do the few manual steps:
+### Then do these manual steps
 
 1. Open `%USERPROFILE%\.config\yasb\config.yaml` and set your **weather API key** and **wallpapers folder**
-2. Install [btop4win](#5%EF%B8%8F%E2%83%A3-btop4win) (manual)
+2. Install [btop4win](#step-5-btop4win) by hand
 3. In Flow Launcher: Settings → Theme → select **Catppuccin_Mocha** (or **Tokyo Night Dark**)
-4. Restart your terminal, then run `.\start-wm.ps1`
+4. Install the [mouse cursors](#step-12-mouse-cursors) (optional)
+5. Restart your terminal, then run `.\start-wm.ps1`
+6. Create the [Task Scheduler task](#startup-automation) so everything starts at login
+7. Type `launcher` to open the scripts menu
 
 ---
 
-## 🛠️ Manual installation
+## Manual installation
 
 Prefer to do it step by step? Here is everything the script does.
 
-### 1️⃣ Scoop
+### Step 1: Scoop
 
 [Scoop](https://scoop.sh/) is a command-line installer. Run in a normal PowerShell window:
 
@@ -164,13 +176,13 @@ scoop install git 7zip
 scoop bucket add extras
 ```
 
-### 2️⃣ Komorebi + whkd + YASB (Scoop)
+### Step 2: Komorebi + whkd + YASB (Scoop)
 
 ```powershell
 scoop install extras/komorebi extras/whkd extras/yasb
 ```
 
-### 3️⃣ Everything else (winget)
+### Step 3: Everything else (winget)
 
 ```powershell
 winget install --id LGUG2Z.masir -e
@@ -192,7 +204,7 @@ winget install --id Microsoft.VisualStudioCode -e
 
 Close and reopen the terminal after installing so the new commands are found.
 
-### 4️⃣ Nerd Font
+### Step 4: Nerd Font
 
 The terminal uses **JetBrainsMono Nerd Font Mono** and YASB uses **JetBrainsMono NFP**. Both come from the same font package.
 
@@ -202,11 +214,11 @@ oh-my-posh font install JetBrainsMono
 
 Or download `JetBrainsMono.zip` from [nerdfonts.com](https://www.nerdfonts.com/font-downloads), select all the `.ttf` files, right-click → **Install**.
 
-### 5️⃣ btop4win
+### Step 5: btop4win
 
 Download the latest release from [btop4win releases](https://github.com/aristocratos/btop4win/releases), extract it to `%LOCALAPPDATA%\Programs\btop4win`, and add that folder to your user `PATH`. Then run `btop`.
 
-### 6️⃣ Komorebi + whkd + Masir
+### Step 6: Komorebi + whkd + Masir
 
 > [!NOTE]
 > Masir enables "focus follows mouse" so it works smoothly with Komorebi's tiling.
@@ -245,7 +257,7 @@ komorebic replace-configuration "$env:USERPROFILE\komorebi.json"
 
 **Floating layer:** `komorebi.json` has `"floating_layer_behaviour": "Float"`, so new windows open floating whenever the current workspace is on the floating layer. Press `Alt + Shift + ;` to switch a workspace between tiling and floating.
 
-### 7️⃣ YASB (status bar)
+### Step 7: YASB (status bar)
 
 > [!NOTE]
 > Some stuff in my config might not work if you just copy and paste it. Be sure to add your own API key for the weather widget to work, and update your folder paths.
@@ -274,9 +286,9 @@ Start the bar with `yasbc start`, or reload it with `yasbc reload` (it also watc
 
 Press `Alt + W` to open the wallpaper gallery.
 
-### 🫥 Hide the Windows taskbar (THide)
+### Hide the Windows taskbar (THide)
 
-[THide](https://github.com/amnweb/thide) is a tiny tool that hides the Windows taskbar, so only the YASB bar is visible.
+[THide](https://github.com/amnweb/thide) is a tiny tool that hides the Windows taskbar, so only the YASB bar is visible. (`install.ps1 -HideTaskbar` does this for you.)
 
 1. Go to the [THide releases page](https://github.com/amnweb/thide/releases/latest).
 2. Download the file ending in `x64.msi` and double-click it. It adds `thide` to your `PATH`.
@@ -299,7 +311,7 @@ Other commands:
 
 You can also right-click its tray icon. If your taskbar ever stays hidden by mistake, run `thide stop`.
 
-### 8️⃣ Windows Terminal
+### Step 8: Windows Terminal
 
 Back up your current file, then copy mine:
 
@@ -311,7 +323,7 @@ Copy-Item .\Terminal\settings.json "$dest\settings.json"
 
 Highlights: Catppuccin Mocha color scheme, acrylic background at 65% opacity, JetBrainsMono Nerd Font Mono at 10pt, Windows PowerShell as the default profile. New windows open at 160 columns × 42 rows, so they look right both full screen and in a Komorebi split.
 
-### 9️⃣ PowerShell profile, Oh My Posh and Fastfetch
+### Step 9: PowerShell profile, Oh My Posh and Fastfetch
 
 This repo keeps **two prompt styles**, and `install.ps1` can set up either one:
 
@@ -369,20 +381,20 @@ The profile and the Fastfetch config contain paths like `C:/Users/PC/...`. **Rep
 
 ```powershell
 function y {
-    $tmp = (New-TemporaryFile).FullName
-    yazi.exe @args --cwd-file="$tmp"
-    $cwd = Get-Content -Path $tmp -Encoding UTF8
-    if ($cwd -and $cwd -ne $PWD.Path -and (Test-Path -LiteralPath $cwd -PathType Container)) {
-        Set-Location -LiteralPath (Resolve-Path -LiteralPath $cwd).Path
-    }
-    Remove-Item -Path $tmp
+   $tmp = (New-TemporaryFile).FullName
+   yazi.exe @args --cwd-file="$tmp"
+   $cwd = Get-Content -Path $tmp -Encoding UTF8
+   if ($cwd -and $cwd -ne $PWD.Path -and (Test-Path -LiteralPath $cwd -PathType Container)) {
+       Set-Location -LiteralPath (Resolve-Path -LiteralPath $cwd).Path
+   }
+   Remove-Item -Path $tmp
 }
 ```
 
 > If Yazi previews don't work on Windows, point it to the `file.exe` that ships with Git:
 > `setx YAZI_FILE_ONE "$env:USERPROFILE\scoop\apps\git\current\usr\bin\file.exe"`
 
-### 🔟 Flow Launcher
+### Step 10: Flow Launcher
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:APPDATA\FlowLauncher\Themes" | Out-Null
@@ -392,7 +404,7 @@ Copy-Item ".\Flow Launcher\Themes\*.xaml" "$env:APPDATA\FlowLauncher\Themes\"
 Open Flow Launcher (`Alt + Space`) → **Settings → Theme** → select **Catppuccin_Mocha** to match the rest of the setup. **Tokyo Night Dark** is also included.
 My full settings are saved in `Flow Launcher\Settings.json` for reference.
 
-### 1️⃣1️⃣ Cava (optional config)
+### Step 11: Cava (optional config)
 
 Cava is installed with winget (step 3). To use my config:
 
@@ -403,9 +415,9 @@ Copy-Item .\Cava\config "$env:USERPROFILE\.config\cava\config"
 
 Run `cava` in the terminal while music is playing. The little visualizer in the YASB bar is a separate widget, configured in `YASB/config.yaml` (`cava` section).
 
-### 1️⃣2️⃣ Mouse cursors
+### Step 12: Mouse cursors
 
-A clean, modern custom cursor pointer concept that elevates the desktop look.
+A clean, modern cursor concept that elevates the desktop look.
 
 * Download the pack from [VSThemes](https://vsthemes.org/en/cursors/black/36701-windows-11-cursors-concept.html).
 * Unzip the archive, right-click the `Install.inf` file, and select **Install**.
@@ -413,7 +425,7 @@ A clean, modern custom cursor pointer concept that elevates the desktop look.
 
 ---
 
-## ⌨️ Keybindings
+## Keybindings
 
 All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 
@@ -448,60 +460,237 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 
 ---
 
-## 🎮 Terminal scripts
+## Terminal scripts and games
 
-A collection of plain PowerShell scripts for the terminal: an interactive launcher, a productivity clock, games, and relaxing screensavers. They live in [`Scripts/`](Scripts), and `install.ps1` copies the folder to `C:\Users\YOU\Scripts`.
+A collection of interactive, Catppuccin-themed terminal apps and games, written in pure PowerShell. They use 24-bit ANSI escape sequences and zero-flicker grid rendering. They live in [`Scripts/`](Scripts) and `install.ps1` copies them to `C:\Users\YOU\Scripts`.
 
-Open the launcher and pick anything from the menu:
+<div align="center">
+<img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in a Komorebi Grid layout running the launcher and terminal games"/>
+</div>
+
+### Running them
+
+Open a new terminal and type:
 
 ```powershell
-~\Scripts\launcher.ps1
+launcher                                  # menu with every script
+& "$HOME\Scripts\snake.ps1"               # run one directly
+& "$HOME\Scripts\clock.ps1" -Seconds      # block clock with seconds (HH:mm:ss)
 ```
 
-Or run a script directly, for example `~\Scripts\clock.ps1`. Each script shows its controls on screen. There are **23 scripts** in total (they also include an aquarium, a Tetris marathon and Laser Defender, a typing game), and the launcher lists them all with a short description.
+> In Windows PowerShell 5.1, `~\Scripts\snake.ps1` does not work as a command, so use `& "$HOME\Scripts\snake.ps1"` or just type `launcher`.
 
-> If PowerShell says "running scripts is disabled on this system", run `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser` once. If scripts came from a ZIP download and Windows blocks them, press `U` in the launcher, or run `Get-ChildItem ~\Scripts | Unblock-File`. They look best in Windows Terminal with the Nerd Font installed.
+> They look best in Windows Terminal with the Nerd Font installed and the window at least **68 columns × 22 rows**.
 
-### Launcher and productivity
+### All scripts
 
-| Script | What it is | Keyboard shortcuts |
-| :--- | :--- | :--- |
-| `launcher.ps1` | Auto-discovering interactive menu for all `.ps1` scripts in the folder | `Up/Down` or `J/K` select · `Enter` run · `A` run with args · `/` or `F` search · `U` unblock all · `R` refresh · `Q`/`Esc` clear filter or quit |
-| `clock.ps1` | Oversized digital clock with Pomodoro, stopwatch, countdown and world clock | `P` Pomodoro (`1`/`2`/`3` presets, `Tab` work/break, `Up/Down` ±5 min, `Left/Right` ±1 min) · `K` stopwatch (`L` lap) · `N` countdown · `W` world clock · `F` font · `C` color · `S` seconds · `T` 12/24h · `M` zen mode · `R` reset · `X` clock · `Q` quit |
+There are **24 scripts** in total:
 
-### Games
-
-| Script | What it is | Keyboard shortcuts |
-| :--- | :--- | :--- |
-| `bomberman.ps1` / `bomberman_2.ps1` | 1P/2P/AI Bomberman with 5 maps, TNT barrels, power-ups and Sudden Death | **P1:** `WASD` move, `Space` bomb, `E` detonate · **P2:** arrows move, `Enter` bomb, `M` detonate · `P` pause · `T` theme · `Esc` menu · `Q` quit |
-| `breakout.ps1` | 7-mode Breakout (Classic, Endless, Blitz, Chaos, Co-op, Versus, CPU) | **P1:** `A/D` (or arrows in solo) · **P2:** `Left/Right` · `Space`/`W`/`Up`/`Enter` launch · `P` pause · `T` theme · `Esc` menu · `Q` quit |
-
-More games (their controls are shown on screen in each one):
-
-| Script | What it is |
+| Category | Scripts |
 | :--- | :--- |
-| `battleship.ps1` | Naval Battleship strategy game |
-| `highway.ps1` | Highway traffic dodging game |
-| `picopark.ps1` | Co-op puzzle platformer |
-| `snake.ps1` | Classic Snake |
-| `tank_arena.ps1` | Tank battle arena game |
-| `typingduel.ps1` | Terminal typing duel game |
+| Menu | `launcher.ps1` |
+| Games | `snake.ps1`, `tetris.ps1`, `bomberman.ps1`, `breakout.ps1`, `battleship.ps1`, `tank_arena.ps1`, `typingduel.ps1`, `highway.ps1`, `picopark.ps1` |
+| Simulations and animations | `life.ps1`, `aquarium.ps1`, `garden.ps1`, `donut.ps1`, `fire.ps1`, `cmatrix.ps1`, `lavat.ps1`, `pipes.ps1`, `stars.ps1`, `rain.ps1` |
+| Tools | `clock.ps1`, `sysmon.ps1`, `weather.ps1`, `typing.ps1` |
 
-### Visualizers and screensavers
+The most used ones are documented below.
 
-| Script | What it is | Keyboard shortcuts |
-| :--- | :--- | :--- |
-| `cmatrix.ps1` | Digital rain screensaver with 6 colors and shimmering glyphs | `C` cycle color · `Up`/`+` and `Down`/`-` density · `Q`/`Esc` quit |
-| `donut.ps1` | Real-time 3D spinning ASCII torus | `Up`/`+` and `Down`/`-` speed · `C` color · `Space` pause · `Q`/`Esc` quit |
-| `fire.ps1` | Cellular heat-propagation flame effect (fire, ice, plasma) | `C` cycle palette · `Q`/`Esc` quit |
-| `garden.ps1` | 35 procedurally grown animated ASCII trees with day/night and weather | `T` next tree · `P` previous tree · `C` foliage color · `D` day/night · `W` wind · `R` regrow · `L` auto-loop · `H` hide HUD · `Q`/`Esc` quit |
-| `lavat.ps1` | Smooth half-block metaball lava lamp (4 themes) | `C` theme · `+`/`-` add/remove blobs · `Q`/`Esc` quit |
-| `life.ps1` | Interactive Conway's Game of Life with stampable patterns | `Space` run/pause · `N` step · arrows + `Enter` toggle cell · `1` glider · `2` pulsar · `3` Gosper gun · `R` randomize · `X` clear · `+`/`-` speed · `C` color · `Q`/`Esc` quit |
-| `aquarium.ps1` | Animated ASCII aquarium (`-FishCount` sets the number of fish) | Shown on screen |
+### `launcher.ps1`: interactive script menu
+
+A keyboard-navigable menu that lists every `.ps1` utility and game in your `Scripts` folder, so you can run, refresh or unblock everything from one place.
+
+| Key | Action |
+| :--- | :--- |
+| `Up` / `Down` or `K` / `J` | Navigate the script list |
+| `Enter` | Launch the selected script |
+| `U` | Unblock all `.ps1` files in the scripts folder |
+| `R` | Refresh the script list |
+| `Q` / `Esc` | Quit |
+
+### `snake.ps1`: multi-mode arcade Snake
+
+A framed start menu, 6 game modes, 3 speed presets, live theme switching, power-ups and per-mode high scores (saved in `.snake_hs.json`).
+
+**Game modes** (pick with `1`–`6`, `Left` / `Right` on the start screen, or `-Mode`):
+
+| Mode | Description |
+| :--- | :--- |
+| **Classic** | Walled arena with speed that grows over time and combo multipliers |
+| **Wrap** | No walls: leave one edge and come out the opposite side |
+| **Obstacles** | Random stone blocks (`▒▒`) with a guaranteed safe spawn lane |
+| **Blitz 60s** | 60-second time attack: score as much as you can |
+| **Portals** | Two linked wormhole pairs, Cyan `()` and Orange `[]`, that keep your momentum |
+| **2P Versus** | Local split-keyboard duel. **Player 1:** `WASD`, **Player 2:** arrow keys |
+
+**Pickups and scoring:**
+
+| Pickup | Effect |
+| :--- | :--- |
+| Food (`<>`) | `+10` points. Eat again within 4.5 s for a combo streak (`x2` to `x6`, `+5` per level) |
+| Golden bonus (`**` / `++`) | Timed pickup worth `+30`, doesn't lengthen the snake |
+| Slow-Mo orb (`~~`) | Slows movement for 5 seconds |
+| Tail trimmer (`==`) | Appears at length 10+, gives `+15` and cuts 3 segments off your tail |
+
+**Customization:**
+
+* **Speed (`S` or `-Speed`):** `Chill` (135 ms), `Normal` (102 ms), `Hyper` (72 ms)
+* **Theme (`T` or `-Theme`):** `Emerald`, `Cyber`, `Sunset`, `Lavender`
+
+Start menu:
+
+| Key | Action |
+| :--- | :--- |
+| `Left` / `Right` or `A` / `D` | Cycle through the 6 modes |
+| `1` – `6` | Jump straight to a mode |
+| `S` | Cycle speed preset |
+| `T` | Cycle color theme |
+| `Enter` / `Space` | Start |
+| `Q` / `Esc` | Quit |
+
+In game and on the Game Over screen:
+
+| Key | Action |
+| :--- | :--- |
+| `W` `A` `S` `D` | Steer (Player 1 in 2P Versus, also works in 1P modes) |
+| `Arrow Keys` | Steer (Player 2 in 2P Versus, also works in 1P modes) |
+| `Space` / `P` | Pause / resume (also freezes the Blitz timer) |
+| `T` | Switch theme live |
+| `Esc` | Back to the mode menu |
+| `R` / `Enter` / `Space` | Retry (Game Over screen) |
+| `M` | Back to the mode menu (Game Over screen) |
+| `Q` | Quit to the terminal |
+
+### `sysmon.ps1`: real-time system monitor
+
+A lightweight dashboard with Unicode progress meters and scrolling sparkline history graphs.
+
+* **CPU:** live usage % from a .NET `PerformanceCounter` (WMI fallback), color-coded bar and sparkline
+* **Memory:** used / total GB, percentage meter and sparkline
+* **Storage (`C:`):** used / total capacity and usage bar
+* **Network:** live `NET DOWN` and `NET UP` in B/s, KB/s or MB/s, with auto-scaling sparklines
+* **System info:** hostname, CPU model, uptime (days / hours / minutes) and a live clock
+
+| Key | Action |
+| :--- | :--- |
+| `Up Arrow` | Refresh faster (`-250ms`, minimum `250ms`) |
+| `Down Arrow` | Refresh slower (`+250ms`, maximum `5000ms`) |
+| `Q` / `Esc` | Quit |
+
+### `weather.ps1`: terminal weather forecast
+
+An ASCII-art dashboard powered by the Open-Meteo geocoding and forecast APIs. **No API key needed**, and it defaults to **Algiers**.
+
+* **Current conditions:** temperature, feels-like, dew point, humidity, cloud cover, pressure (`hPa`), wind speed with a 16-point compass direction, gusts, and day / night ASCII art
+* **Daily highlights:** sunrise, sunset, color-coded max UV index and total precipitation (`mm`)
+* **Upcoming hours:** a 3-hour strip over the next 18 hours with condition, temperature and rain chance
+* **5-day outlook:** min / max temperature, rain chance, max wind and UV index
+
+| Key | Action |
+| :--- | :--- |
+| `R` | Refresh the current city |
+| `C` | Enter and switch to another city |
+| `Q` / `Esc` | Quit |
+
+> It needs an internet connection to reach `open-meteo.com`. If a city isn't found, press `C` and type its English name (e.g. `Algiers`, `London`, `Tokyo`).
+
+### `life.ps1`: Conway's Game of Life
+
+A cellular automaton where cells live, die or are born each generation depending on their 8 neighbors.
+
+| Key | Action |
+| :--- | :--- |
+| `Arrow Keys` | Move the cursor |
+| `Enter` | Toggle the cell under the cursor |
+| `1` | Spawn a **Glider** |
+| `2` | Spawn a **Pulsar** |
+| `3` | Spawn a **Gosper Glider Gun** |
+| `Space` | Start / pause the simulation |
+| `N` | Step one generation |
+| `R` | Randomize the grid |
+| `X` | Clear the grid |
+| `C` | Cycle color theme |
+| `+` / `-` | Faster / slower |
+| `Q` / `Esc` | Quit |
+
+### `clock.ps1`: block clock
+
+An oversized, centered block clock with **Pomodoro**, **stopwatch**, **countdown** and **world time** modes. Defaults to Lavender (`#B4BEFE`). Add `-Seconds` to show `HH:mm:ss`.
+
+| Key | Action |
+| :--- | :--- |
+| `C` | Cycle colors |
+| `Q` / `Esc` | Quit |
+
+### `aquarium.ps1`, `donut.ps1` and `typing.ps1`
+
+* **`aquarium.ps1`**: an animated Catppuccin ASCII aquarium with fish feeding, bubbles and themes.
+* **`typing.ps1`**: a typing speed (WPM) and accuracy test. Your personal best is saved in `.typing_pb.json`.
+* **`donut.ps1`**: a spinning 3D ASCII torus with adjustable speed and color cycling.
+
+`donut.ps1` keys:
+
+| Key | Action |
+| :--- | :--- |
+| `Up` / `Down` or `+` / `-` | Rotation speed (`0.25x` to `3.00x`) |
+| `C` | Cycle Catppuccin color |
+| `Space` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+### The global `launcher` command
+
+`install.ps1` adds this to your profile for you (only once). To do it by hand, add this function to your PowerShell `$PROFILE`:
+
+```powershell
+function launcher {
+    & "$env:USERPROFILE\Scripts\launcher.ps1" @args
+}
+```
+
+Open your profile if you don't have one yet, then reload it:
+
+```powershell
+if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force | Out-Null }
+notepad $PROFILE
+. $PROFILE
+```
+
+**UTF-8 output is required.** Make sure your profile contains this line near the top:
+
+```powershell
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+```
+
+Windows PowerShell 5.1 defaults to legacy code pages (CP437, Windows-1252). Without UTF-8:
+
+* **Oh My Posh** dividers, git icons and Nerd Font glyphs turn into garbage characters
+* **Fastfetch** borders and icons get corrupted
+* **The scripts** can't draw their block elements (`█`, `▓`, `▒`, `▁`–`█`), weather symbols and the degree sign (`°`)
+* **Native `.exe` tools** (`fastfetch.exe`, `git`, ...) are decoded wrongly when piped
+
+### To copy the scripts by hand
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\Scripts" | Out-Null
+Copy-Item .\Scripts\*.ps1 "$env:USERPROFILE\Scripts\"
+Get-ChildItem "$env:USERPROFILE\Scripts\*.ps1" | Unblock-File
+```
+
+> Your high scores (`.snake_hs.json`, `.tetris_hs.json`, `.breakout_hs.json`, `.highway_hs.json`) and typing best (`.typing_pb.json`) are saved next to the scripts. They are in `.gitignore` so they stay private.
+
+### Script troubleshooting
+
+| Problem | Fix |
+| :--- | :--- |
+| `running scripts is disabled on this system` | Run `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser` once |
+| "Mark of the Web" warning on downloaded files | Press `U` in `launcher`, or run `Get-ChildItem .\Scripts\*.ps1 \| Unblock-File` |
+| Garbled colors or raw `←[38;2;...` codes | Use **Windows Terminal** with a Nerd Font and the UTF-8 line above in your profile |
+| Clipped borders or wrapped menus | The window is smaller than 68 × 22. Maximize it or resize the pane |
+| Cursor is invisible after a crash or `Ctrl+C` | Run `[Console]::Write("$([char]27)[?25h")`. Every script already restores it on exit |
+| `weather.ps1` times out or can't find the city | Check your internet connection, then press `C` and type the English city name |
 
 ---
 
-## 🔧 Windows tweaks
+## Windows tweaks
 
 Small system tweaks that go with this setup:
 
@@ -512,7 +701,7 @@ Small system tweaks that go with this setup:
 
 ---
 
-## 🔁 Startup automation
+## Startup automation
 
 [`start-wm.ps1`](start-wm.ps1) starts Komorebi (with whkd), waits 3 seconds, then starts YASB if it isn't already running. To run it automatically at login with Task Scheduler:
 
@@ -520,11 +709,11 @@ Small system tweaks that go with this setup:
 2. Name it "Window Manager" and set the Trigger to **When I log on**.
 3. Set the Action to **Start a program**.
 4. In the **Program/script** box, type: `powershell`
-5. In the **Add arguments** box, paste the following (replacing the path with your actual folder location):
+5. In the **Add arguments** box, paste the following (replace the path with the real location of your cloned repo):
 
-   ```
-   -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Users\YOUR_NAME\Documents\My-Windows11-Setup\start-wm.ps1"
-   ```
+```
+-WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\path\to\My-Windows11-Setup\start-wm.ps1"
+```
 
 To start Masir at login too, add this line to `start-wm.ps1`, before the YASB block:
 
@@ -536,7 +725,7 @@ Flow Launcher already starts with Windows (it's enabled in its own settings).
 
 ---
 
-## 🎨 Color palette
+## Color palette
 
 Everything uses **Catppuccin Mocha**: Komorebi borders, YASB, Windows Terminal, Oh My Posh and Fastfetch.
 
@@ -555,49 +744,48 @@ Everything uses **Catppuccin Mocha**: Komorebi borders, YASB, Windows Terminal, 
 
 ---
 
-## 📁 Repo structure
+## Repo structure
 
 ```
 My-Windows11-Setup/
 ├── README.md
+├── LICENSE                     # MIT
+├── .gitignore                  # Ignores backups, secrets and game save files
 ├── install.ps1                 # Installs apps + copies configs
 ├── backup.ps1                  # Copies your live configs into this repo
 ├── start-wm.ps1                # Starts Komorebi + whkd + YASB
-├── .gitignore
 ├── images/                     # Screenshots
 ├── Cava/
 │   └── config
-├── Komorebi/
-│   ├── komorebi.json
-│   └── whkdrc
-├── YASB/
-│   ├── config.yaml
-│   ├── styles.css
-│   └── theme.json
-├── Terminal/
-│   └── settings.json
-├── PowerShell/
-│   ├── Microsoft.PowerShell_profile.ps1          # Minimal (default)
-│   └── Microsoft.PowerShell_profile.classic.ps1  # Classic
-├── Scripts/                    # Terminal launcher, games and screensavers
-│   ├── launcher.ps1
-│   └── ...                     # 23 scripts in total
-├── OhMyPosh/
-│   ├── catppuccin_mocha.omp.json   # Minimal (default)
-│   └── classic.omp.json            # Classic (capsules)
 ├── Fastfetch/
 │   ├── config.jsonc
 │   └── planet-small.txt
-└── Flow Launcher/
-    ├── Settings.json
-    └── Themes/
-        ├── Catppuccin_Mocha.xaml
-        └── Tokyo Night Dark.xaml
+├── Flow Launcher/
+│   ├── Settings.json
+│   └── Themes/
+│       ├── Catppuccin_Mocha.xaml
+│       └── Tokyo Night Dark.xaml
+├── Komorebi/
+│   ├── komorebi.json
+│   └── whkdrc
+├── OhMyPosh/
+│   ├── catppuccin_mocha.omp.json   # Minimal (default)
+│   └── classic.omp.json            # Classic (capsules)
+├── PowerShell/
+│   ├── Microsoft.PowerShell_profile.ps1          # Minimal (default)
+│   └── Microsoft.PowerShell_profile.classic.ps1  # Classic
+├── Scripts/                    # launcher, games, animations, tools
+├── Terminal/
+│   └── settings.json
+└── YASB/
+    ├── config.yaml
+    ├── styles.css
+    └── theme.json
 ```
 
 ---
 
-## 🔄 Updating this repo
+## Updating this repo
 
 > This section is for the repo owner (me), or for anyone who forks this repo to keep their own version. If you just want to use my setup, you can skip it.
 
@@ -605,17 +793,18 @@ After changing something on your PC, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backup.ps1
+Select-String "api_key" .\YASB\config.yaml    # must say YOUR_API_KEY_HERE
 git status
 git add .
 git commit -m "Update configs"
 git push
 ```
 
-`backup.ps1` replaces your weather API key with `YOUR_API_KEY_HERE` before copying, but always check `git diff` before pushing.
+`backup.ps1` replaces your weather API key with `YOUR_API_KEY_HERE` before copying and keeps the `.ps1` files byte for byte (the BOM that Windows PowerShell 5.1 needs). It does **not** touch `Scripts/`: the scripts live in this repo, so edit them here. Always check `git diff` and your screenshots for usernames, IPs and Wi-Fi names before pushing.
 
 ---
 
-## 🩺 Troubleshooting
+## Troubleshooting
 
 | Problem | Fix |
 | :--- | :--- |
@@ -633,7 +822,7 @@ git push
 
 ---
 
-## 📺 Credits & Helpful Resources
+## Credits & Helpful Resources
 
 A huge thanks to the following creators and repositories that inspired this setup and helped me piece everything together:
 
@@ -646,6 +835,6 @@ A huge thanks to the following creators and repositories that inspired this setu
 
 ---
 
-## 📜 License
+## License
 
 My own configs and scripts are released under the [MIT License](LICENSE). Third-party items (Catppuccin themes, the YASB "Simple Widgets" theme, the Flow Launcher themes, and the tools themselves) keep their own licenses.
