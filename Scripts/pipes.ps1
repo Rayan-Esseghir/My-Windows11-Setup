@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet("rainbow", "lavender", "teal", "sapphire", "mauve", "rosewater", "green", "peach")]
     [string]$Color = "rainbow",
     [ValidateRange(1, 8)]
