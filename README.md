@@ -64,11 +64,19 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 <br><sub>Cava and the terminal clock</sub>
 </div>
 
-### Terminal scripts and games
+### Scripts and games showcase
 
 <div align="center">
 <img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in a Komorebi Grid layout running the launcher and terminal games"/>
 <br><sub>Nine terminals in the Grid layout: the launcher, games, animations and tools, all running at once</sub>
+<br><br>
+<img src="images/scripts_snake_sysmon_typing_weather.jpg" width="49%" alt="Snake, Sysmon, Typing and Weather scripts"/>
+<img src="images/scripts_luncher_pipes_life_rain_donut_cmatrix.jpg" width="49%" alt="Launcher, Pipes, Life, Rain, Donut and CMatrix scripts"/>
+<br><sub>Snake, Sysmon, Typing &amp; Weather &nbsp;·&nbsp; Launcher, Pipes, Life, Rain, Donut &amp; CMatrix</sub>
+<br><br>
+<img src="images/scripts_clock_stars.jpg" width="49%" alt="Clock and Stars scripts"/>
+<img src="images/scripts_garden.jpg" width="49%" alt="Garden script"/>
+<br><sub>Clock &amp; Stars &nbsp;·&nbsp; Garden</sub>
 </div>
 
 ---
@@ -391,8 +399,9 @@ function y {
 }
 ```
 
-> If Yazi previews don't work on Windows, point it to the `file.exe` that ships with Git:
-> `setx YAZI_FILE_ONE "$env:USERPROFILE\scoop\apps\git\current\usr\bin\file.exe"`
+> If Yazi previews don't work on Windows, point it to the `file.exe` that ships with Git, then restart your terminal:
+> - **Git via winget (default):** `setx YAZI_FILE_ONE "$env:ProgramFiles\Git\usr\bin\file.exe"`
+> - **Git via Scoop:** `setx YAZI_FILE_ONE "$env:USERPROFILE\scoop\apps\git\current\usr\bin\file.exe"`
 
 ### Step 10: Flow Launcher
 
