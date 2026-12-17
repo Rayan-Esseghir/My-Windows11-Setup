@@ -138,6 +138,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 | `-Extras` | Also installs TranslucentTB |
 | `-HideTaskbar` | Also installs [THide](#hide-the-windows-taskbar-thide). It asks for admin permission once, because it uses an MSI installer |
 | `-Style Minimal` / `-Style Classic` | Picks the [prompt style](#step-9-powershell-profile-oh-my-posh-and-fastfetch). **Minimal** is the default |
+| `-StartupTask` | Also creates the `StartKomorebiYASB` [login task](#startup-automation) that runs `start-wm.ps1` |
 | `-SkipApps` | Doesn't install any apps (only copies configs) |
 | `-SkipConfigs` | Doesn't copy any configs (only installs apps) |
 
@@ -163,7 +164,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Extras -HideTaskbar -Sty
 3. In Flow Launcher: Settings → Theme → select **Catppuccin_Mocha** (or **Tokyo Night Dark**)
 4. Install the [mouse cursors](#step-12-mouse-cursors) (optional)
 5. Restart your terminal, then run `.\start-wm.ps1`
-6. Create the [Task Scheduler task](#startup-automation) so everything starts at login
+6. Create the login task so everything starts at login: `powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -SkipConfigs -StartupTask` (or add `-StartupTask` to your first run). See [Startup automation](#startup-automation)
 7. Type `launcher` to open the scripts menu
 
 ---
@@ -708,27 +709,76 @@ Small system tweaks that go with this setup:
 | [TranslucentTB](https://github.com/TranslucentTB/TranslucentTB) | Makes the taskbar transparent |
 | [Win11 Toggle Rounded Corners](https://github.com/rich-ayr/win11-toggle-rounded-corners) | Turns the rounded window corners on or off |
 
+### Faster menus and startup (optional registry tweaks)
+
+These make menus open faster, tooltips appear sooner, and let apps start right after login instead of after Windows' built-in startup delay. They only affect your own user (`HKCU`), and you sign out and back in to apply them.
+
+```powershell
+reg add "HKCU\Control Panel\Desktop" /v MenuShowDelay /t REG_SZ /d 100 /f
+reg add "HKCU\Control Panel\Mouse" /v MouseHoverTime /t REG_SZ /d 250 /f
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" /v StartupDelayInMSec /t REG_DWORD /d 1 /f
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" /v WaitForIdleState /t REG_DWORD /d 0 /f
+```
+
+To undo the startup tweaks, delete the two values under `...\Explorer\Serialize`:
+
+```powershell
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" /v StartupDelayInMSec /f
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" /v WaitForIdleState /f
+```
+
+> With these tweaks the login task can fire before Explorer is ready, so [`start-wm.ps1`](start-wm.ps1) waits for Explorer first. See [Startup automation](#startup-automation).
+
 ---
 
 ## Startup automation
 
-[`start-wm.ps1`](start-wm.ps1) starts Komorebi (with whkd), waits 3 seconds, then starts YASB if it isn't already running. To run it automatically at login with Task Scheduler:
+[`start-wm.ps1`](start-wm.ps1) starts everything as fast as possible:
+
+1. Waits only for Explorer (no fixed delays)
+2. Starts Komorebi, whkd and Masir at the same time, hidden
+3. Starts YASB as soon as Komorebi answers on its pipe
+4. Checks that all four are running and retries YASB once if it isn't
+5. Writes a log to `%LOCALAPPDATA%\start-wm.log`
+
+It is safe to run more than once: anything that is already running is skipped, so you never get duplicates. On a normal PC everything is up in about 5 seconds after login.
+
+### Create the login task
+
+**Quick way** (uses the repo folder you run it from):
+
+```powershell
+cd path\to\My-Windows11-Setup
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -SkipConfigs -StartupTask
+```
+
+This creates a task called `StartKomorebiYASB`. If you move the repo folder, run the command again.
+
+**Manual way** (Task Scheduler):
 
 1. Open **Task Scheduler** and click **Create Basic Task**.
-2. Name it "Window Manager" and set the Trigger to **When I log on**.
+2. Name it anything (for example "Window Manager") and set the Trigger to **When I log on**.
 3. Set the Action to **Start a program**.
 4. In the **Program/script** box, type: `powershell`
 5. In the **Add arguments** box, paste the following (replace the path with the real location of your cloned repo):
 
 ```
--WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\path\to\My-Windows11-Setup\start-wm.ps1"
+-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\path\to\My-Windows11-Setup\start-wm.ps1"
 ```
 
-To start Masir at login too, add this line to `start-wm.ps1`, before the YASB block:
+6. Finish, then open the task's **Properties**. On the **Conditions** tab, untick *Start the task only if the computer is on AC power*. This matters on laptops. A default task also runs at lower priority, which slows startup, so the quick way above is better.
+
+### Test it and check the log
 
 ```powershell
-if (-not (Get-Process masir -ErrorAction SilentlyContinue)) { Start-Process masir -WindowStyle Hidden }
+Start-ScheduledTask -TaskName "StartKomorebiYASB"
+Start-Sleep 10
+Get-Content "$env:LOCALAPPDATA\start-wm.log"
 ```
+
+A good log ends with `komorebi up`, `whkd up`, `masir up`, `yasb up` and `done`. A line starting with `FAILED:` names the program that did not start.
+
+**Note:** in Task Manager each of Komorebi and whkd shows up twice. That is normal: Scoop's launcher stub runs next to the real program.
 
 Flow Launcher already starts with Windows (it's enabled in its own settings).
 
@@ -762,7 +812,7 @@ My-Windows11-Setup/
 ├── .gitignore                  # Ignores backups, secrets and game save files
 ├── install.ps1                 # Installs apps + copies configs
 ├── backup.ps1                  # Copies your live configs into this repo
-├── start-wm.ps1                # Starts Komorebi + whkd + YASB
+├── start-wm.ps1                # Starts Komorebi, whkd, Masir and YASB (run at login)
 ├── images/                     # Screenshots
 ├── Cava/
 │   └── config
@@ -826,7 +876,7 @@ git push
 | Focus doesn't follow the mouse | Masir isn't running. Start it with `masir` |
 | Some apps get tiled badly | Run `komorebic fetch-asc` and check that `app_specific_configuration_path` points to your `applications.json` |
 | Fastfetch logo is missing | Fix the `C:/Users/PC/...` path in `Fastfetch/config.jsonc` and in the profile |
-| Script doesn't run at startup | Check the path in Task Scheduler, and run `start-wm.ps1` by hand once |
+| Script doesn't run at startup | Open `%LOCALAPPDATA%\start-wm.log` (a `FAILED:` line names the problem), check the path in Task Scheduler, and run `start-wm.ps1` by hand once |
 | `scoop install` can't find a package | Run `scoop bucket add extras`, then `scoop search <name>` |
 
 ---

@@ -22,7 +22,9 @@ $items = @(
     @{ From = "$UserHome\.config\fastfetch\config.jsonc";                 To = "Fastfetch\config.jsonc" },
     @{ From = "$UserHome\.config\fastfetch\planet-small.txt";             To = "Fastfetch\planet-small.txt" },
     @{ From = "$UserHome\.config\cava\config";                           To = "Cava\config" },
-    @{ From = "$env:APPDATA\FlowLauncher\Settings\Settings.json";         To = "Flow Launcher\Settings.json" }
+    @{ From = "$env:APPDATA\FlowLauncher\Settings\Settings.json";         To = "Flow Launcher\Settings.json" },
+    # The live start-wm.ps1 (the one the login task runs) is the master; the repo copy is for sharing.
+    @{ From = "$UserHome\start-wm.ps1";                                     To = "start-wm.ps1"; Raw = $true }
 )
 
 foreach ($item in $items) {
@@ -65,5 +67,4 @@ if (Test-Path $themeSrc) {
     Write-Warning "Skipped (not found): $themeSrc"
 }
 
-# start-wm.ps1 is already in the repo root, nothing to do for it.
 Write-Host "`nDone. Review the changes with 'git diff' before you push." -ForegroundColor Yellow

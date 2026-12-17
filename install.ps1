@@ -8,10 +8,12 @@
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -Style Classic
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -Style Classic   # just switch prompt style
+    powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -SkipConfigs -StartupTask   # just create the login task
 #>
 param(
     [switch]$Extras,        # also install TranslucentTB
     [switch]$HideTaskbar,   # also install THide and start it with Windows (asks for admin)
+    [switch]$StartupTask,   # also create the "StartKomorebiYASB" login task that runs start-wm.ps1
     [ValidateSet("Minimal", "Classic")]
     [string]$Style = "Minimal",   # prompt style: Minimal (plain, no Fastfetch at startup) or Classic (capsules + Fastfetch at startup)
     [switch]$SkipApps,      # only copy the configs
@@ -59,6 +61,30 @@ function Copy-Config {
     [IO.File]::WriteAllText($Dest, $text, $enc)
 
     Write-Host "  copied -> $Dest" -ForegroundColor Green
+}
+
+# Creates (or replaces) the logon task that runs start-wm.ps1 from this repo folder.
+# -NoProfile skips the PowerShell profile (faster), normal priority and battery-friendly settings
+# make the programs start quickly. If you move the repo, run this again.
+function Register-StartupTask {
+    $script = Join-Path $Repo "start-wm.ps1"
+    if (-not (Test-Path -LiteralPath $script)) {
+        Write-Warning "start-wm.ps1 not found in $Repo. Task not created."
+        return
+    }
+    try {
+        $arg      = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f $script
+        $action   = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arg
+        $trigger  = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+            -StartWhenAvailable -MultipleInstances IgnoreNew -Priority 4 -ExecutionTimeLimit ([TimeSpan]::Zero)
+        Register-ScheduledTask -TaskName "StartKomorebiYASB" -Action $action -Trigger $trigger `
+            -Settings $settings -Description "Starts Komorebi, whkd, Masir and YASB at login" -Force | Out-Null
+        Write-Host "  task created: StartKomorebiYASB -> $script" -ForegroundColor Green
+        Write-Host "  log file: $env:LOCALAPPDATA\start-wm.log" -ForegroundColor Green
+    } catch {
+        Write-Warning "Could not create the task: $_  (run this script from an elevated PowerShell, or follow the README)"
+    }
 }
 
 # ---------------------------------------------------------------- apps
@@ -209,6 +235,12 @@ if (-not $SkipConfigs) {
     }
 }
 
+# ------------------------------------------------------------ startup
+if ($StartupTask) {
+    Write-Step "Startup task (runs start-wm.ps1 at login)"
+    Register-StartupTask
+}
+
 # --------------------------------------------------------------- done
 Write-Host "`nDone!" -ForegroundColor Green
 Write-Host "Manual steps left:" -ForegroundColor Yellow
@@ -216,4 +248,9 @@ Write-Host "  1. Edit $UserHome\.config\yasb\config.yaml  (weather api_key + wal
 Write-Host "  2. Install btop4win (see the README)"
 Write-Host "  3. Flow Launcher > Settings > Theme > Catppuccin_Mocha"
 Write-Host "  4. Open a new terminal, then run .\start-wm.ps1"
-Write-Host "  5. Try the terminal scripts:  ~\Scripts\launcher.ps1"
+if ($StartupTask) {
+    Write-Host "  5. Startup task created. Sign out and in to test it (log: $env:LOCALAPPDATA\start-wm.log)"
+} else {
+    Write-Host "  5. To start everything at login, run:  .\install.ps1 -SkipApps -SkipConfigs -StartupTask"
+}
+Write-Host "  6. Try the terminal scripts:  ~\Scripts\launcher.ps1"
