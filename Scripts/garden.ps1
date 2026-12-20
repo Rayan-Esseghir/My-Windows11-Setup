@@ -1,10 +1,18 @@
 ﻿param(
-    [ValidateSet("oak", "bonsai", "pine", "palm", "willow", "desert", "bamboo", "baobab", "maple", "crystal", "cherry", "redwood", "mangrove", "wisteria", "cypress", "birch", "banyan", "jacaranda", "joshua", "dragonblood", "ginkgo", "olive", "eucalyptus", "cedar", "sycamore", "banana", "dogwood", "aspen", "spruce", "monkeypuzzle", "almond", "fig", "mahogany", "acacia", "poplar")]
+    [ValidateSet("random", "oak", "bonsai", "pine", "palm", "willow", "desert", "bamboo", "baobab", "maple", "crystal", "cherry", "redwood", "mangrove", "wisteria", "cypress", "birch", "banyan", "jacaranda", "joshua", "dragonblood", "ginkgo", "olive", "eucalyptus", "cedar", "sycamore", "banana", "dogwood", "aspen", "spruce", "monkeypuzzle", "almond", "fig", "mahogany", "acacia", "poplar")]
     [string]$Type = "oak",
     [ValidateSet("green", "sakura", "autumn", "lavender", "teal")]
     [string]$Color = "green",
+    [ValidateSet("auto", "day", "night")]
+    [string]$Time = "auto",           # auto = a full sunrise -> sunset -> moonrise cycle every 4 minutes
+    [ValidateSet("clear", "rain", "snow", "storm")]
+    [string]$Weather = "clear",
+    [ValidateRange(0, 4)]
+    [double]$GrowSpeed = 1.0,         # 0 = instant, 2 = twice as fast, 0.5 = half speed
     [switch]$Night,
-    [switch]$Loop
+    [switch]$Loop,                    # slideshow: grows a different random tree every ~30s
+    [switch]$NoBackground,            # skip the sky/ground background colors
+    [switch]$NoHud
 );
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8;
@@ -117,12 +125,63 @@ $leafHi = @{
 
 $rng        = New-Object -TypeName System.Random;
 $typeIdx    = [Array]::IndexOf($typeOrder, $Type);
+if ($typeIdx -lt 0) { $typeIdx = (New-Object System.Random).Next(0, $typeOrder.Count); }
 $colorIdx   = [Array]::IndexOf($leafOrder, $Color);
 $isNight    = [bool]$Night;
 $autoLoop   = [bool]$Loop;
 $windActive = $true;
-$showHud    = $true;
+$showHud    = (-not $NoHud);
 $leaves     = @('@', '#', 'O', '&', '*');
+
+$cloudDark  = "$esc[38;2;120;128;152m";
+$rainCol    = "$esc[38;2;150;186;240m";
+$birdCol    = "$esc[38;2;240;240;232m";
+$shootCol   = "$esc[38;2;255;250;225m";
+$boltCore   = "$esc[38;2;255;250;225m";
+$boltGlow   = "$esc[38;2;180;190;254m";
+$hudHi      = "$esc[38;2;166;173;200m";
+
+$script:clk        = [System.Diagnostics.Stopwatch]::StartNew();
+$script:cycleMs    = 240000;
+$script:timeMode   = if ($Night) { 2 } else { [Array]::IndexOf(@("auto", "day", "night"), $Time) };
+$script:weatherIdx = [Array]::IndexOf(@("clear", "rain", "snow", "storm"), $Weather);
+$script:overcast   = if (($Weather -eq "rain") -or ($Weather -eq "storm")) { 0.62 } elseif ($Weather -eq "snow") { 0.40 } else { 0.0 };
+$script:flash      = 0;
+$script:bolt       = $null;
+$script:windLevel  = 1;
+$script:windMul    = @(0.0, 1.0, 1.8, 3.0);
+$script:growLevels = @(1.0, 2.0, 4.0, 0.0, 0.5);
+$script:growScale  = $GrowSpeed;
+$script:growing    = $false;
+$script:instantNow = $false;
+$script:instantOnce = $false;
+$script:pending    = "";
+$script:loopDeadline = 0;
+$script:bgOn       = (-not $NoBackground);
+$script:hudInfoCache = "";
+$script:prevCh     = $null;
+$script:prevCol    = $null;
+$script:rowBg      = $null;
+$script:rowBgPrev  = $null;
+$script:birds      = New-Object -TypeName 'System.Collections.Generic.List[object]';
+$script:flies      = New-Object -TypeName 'System.Collections.Generic.List[object]';
+$script:wxParts    = New-Object -TypeName 'System.Collections.Generic.List[object]';
+$script:shoot      = $null;
+$script:sb         = New-Object -TypeName System.Text.StringBuilder -ArgumentList 65536;
+
+# Sky keyframes: phase, then top RGB, then horizon RGB. Phase 0-0.5 = sun up, 0.5-1 = moon up.
+$script:skyKeys = @(
+    @(0.00,  76,  70, 130,  250, 160, 130),
+    @(0.07,  60, 100, 170,  160, 190, 225),
+    @(0.25,  48, 100, 175,  130, 185, 230),
+    @(0.42,  55, 100, 170,  170, 190, 215),
+    @(0.50,  70,  55, 120,  245, 130, 105),
+    @(0.57,  26,  24,  64,   95,  55,  95),
+    @(0.66,  10,  12,  32,   22,  26,  58),
+    @(0.90,  10,  12,  32,   26,  28,  62),
+    @(0.96,  30,  28,  72,  120,  70, 100),
+    @(1.00,  76,  70, 130,  250, 160, 130)
+);
 
 $script:w        = 80;
 $script:h        = 24;
@@ -144,6 +203,84 @@ $script:waveRight2 = 0;
 $script:sunX       = -1;
 $script:sunY       = -1;
 
+# ---------- fast frame diff (C#); falls back to pure PowerShell if Add-Type is unavailable ----------
+$script:fastDiff = $false;
+try {
+    if (-not ('GardenFrameDiff' -as [type])) {
+        Add-Type -ErrorAction Stop -TypeDefinition @"
+using System.Text;
+public static class GardenFrameDiff {
+    public static string Run(char[] ch, string[] col, char[] pch, string[] pcol, int w, int rows, string[] rowBg) {
+        StringBuilder sb = new StringBuilder(8192);
+        string cur = "";
+        for (int r = 0; r < rows; r++) {
+            int off = r * w;
+            bool run = false;
+            for (int c = 0; c < w; c++) {
+                int i = off + c;
+                char x = ch[i];
+                string cc = (x == ' ') ? "" : col[i];
+                if (cc == null) cc = "";
+                if (x == pch[i] && cc == pcol[i]) { run = false; continue; }
+                pch[i] = x; pcol[i] = cc;
+                if (!run) {
+                    sb.Append((char)27).Append('[').Append(r + 1).Append(';').Append(c + 1).Append('H');
+                    sb.Append(rowBg[r]);
+                    run = true;
+                }
+                if (x == ' ') { sb.Append(' '); }
+                else {
+                    if (cc != cur) { sb.Append(cc.Length == 0 ? "\u001b[39m" : cc); cur = cc; }
+                    sb.Append(x);
+                }
+            }
+        }
+        return sb.ToString();
+    }
+    public static void InvalidateRow(char[] pch, string[] pcol, int w, int r) {
+        for (int c = 0; c < w; c++) { pch[r * w + c] = '\0'; pcol[r * w + c] = null; }
+    }
+}
+"@
+    }
+    $script:fastDiff = $true;
+} catch { $script:fastDiff = $false; }
+
+function Invalidate-Row([int]$r) {
+    if ($script:fastDiff) { [GardenFrameDiff]::InvalidateRow($script:prevCh, $script:prevCol, $script:w, $r); return; }
+    $off = ($r * $script:w);
+    for ($c = 0; ($c -lt $script:w); $c++) { $script:prevCh[($off + $c)] = [char]0; $script:prevCol[($off + $c)] = $null; }
+}
+
+function Invalidate-All {
+    for ($r = 0; ($r -lt ($script:h - 1)); $r++) { Invalidate-Row $r; }
+}
+
+function Get-DiffString([int]$rows) {
+    if ($script:fastDiff) {
+        return [GardenFrameDiff]::Run($script:frameCh, $script:frameCol, $script:prevCh, $script:prevCol, $script:w, $rows, $script:rowBg);
+    }
+    $sbl = New-Object -TypeName System.Text.StringBuilder;
+    $cur = "";
+    for ($r = 0; ($r -lt $rows); $r++) {
+        $off = ($r * $script:w); $run = $false;
+        for ($c = 0; ($c -lt $script:w); $c++) {
+            $i = ($off + $c);
+            $x = $script:frameCh[$i];
+            $cc = if ($x -eq ' ') { "" } else { [string]$script:frameCol[$i] };
+            if (($x -ceq $script:prevCh[$i]) -and ($cc -ceq $script:prevCol[$i])) { $run = $false; continue; }
+            $script:prevCh[$i] = $x; $script:prevCol[$i] = $cc;
+            if (-not $run) { [void]$sbl.Append("$esc[$($r + 1);$($c + 1)H"); [void]$sbl.Append($script:rowBg[$r]); $run = $true; }
+            if ($x -eq ' ') { [void]$sbl.Append(' '); }
+            else {
+                if ($cc -ne $cur) { if ($cc.Length -eq 0) { [void]$sbl.Append("$esc[39m"); } else { [void]$sbl.Append($cc); }; $cur = $cc; }
+                [void]$sbl.Append($x);
+            }
+        }
+    }
+    return $sbl.ToString();
+}
+
 function Next-Idx([int]$idx, [int]$count) {
     $n = ($idx + 1);
     if ($n -ge $count) { return 0; }
@@ -157,8 +294,11 @@ function Prev-Idx([int]$idx, [int]$count) {
 }
 
 function Init-Canvas {
-    $script:w = [Math]::Max(52, $Host.UI.RawUI.WindowSize.Width);
-    $script:h = [Math]::Max(22, $Host.UI.RawUI.WindowSize.Height);
+    $nw = [Math]::Max(52, [int]$Host.UI.RawUI.WindowSize.Width);
+    $nh = [Math]::Max(22, [int]$Host.UI.RawUI.WindowSize.Height);
+    $resized = (($nw -ne $script:w) -or ($nh -ne $script:h) -or ($null -eq $script:baseCh) -or ($null -eq $script:prevCh));
+    $script:w = $nw;
+    $script:h = $nh;
     $size = ($script:w * $script:h);
     $script:baseCh   = [Array]::CreateInstance([char], $size);
     $script:baseCol  = [Array]::CreateInstance([string], $size);
@@ -173,10 +313,20 @@ function Init-Canvas {
     $script:flowers.Clear();
     $script:clouds.Clear();
     $script:stars.Clear();
+    $script:birds.Clear();
+    $script:flies.Clear();
+    $script:shoot = $null;
     $script:waveRow = -1;
     $script:sunX    = -1;
     $script:sunY    = -1;
-    [Console]::Write("$esc[2J");
+    if ($resized) {
+        $script:prevCh    = [Array]::CreateInstance([char], $size);
+        $script:prevCol   = [Array]::CreateInstance([string], $size);
+        $script:rowBg     = [Array]::CreateInstance([string], ($script:h - 1));
+        $script:rowBgPrev = [Array]::CreateInstance([string], ($script:h - 1));
+        $script:wxParts.Clear();
+        [Console]::Write("$esc[0m$esc[2J");
+    }
 }
 
 function Set-BaseCell([int]$x, [int]$y, [char]$ch, [string]$col) {
@@ -214,55 +364,157 @@ function Set-AnimText([int]$x, [int]$y, [string]$text, [string]$col) {
     }
 }
 
+function Get-Sky([double]$p) {
+    $k = $script:skyKeys;
+    $o = New-Object 'double[]' 6;
+    for ($i = 0; ($i -lt ($k.Count - 1)); $i++) {
+        if (($p -ge $k[$i][0]) -and ($p -le $k[($i + 1)][0])) {
+            $t = (($p - $k[$i][0]) / ($k[($i + 1)][0] - $k[$i][0]));
+            for ($j = 0; ($j -lt 6); $j++) { $o[$j] = ($k[$i][($j + 1)] + (($k[($i + 1)][($j + 1)] - $k[$i][($j + 1)]) * $t)); }
+            return ,$o;
+        }
+    }
+    for ($j = 0; ($j -lt 6); $j++) { $o[$j] = $k[0][($j + 1)]; }
+    return ,$o;
+}
+
+function Get-Nightness([double]$p) {
+    if ($p -lt 0.50) { return 0.0; }
+    if ($p -lt 0.58) { return (($p - 0.50) / 0.08); }
+    if ($p -lt 0.92) { return 1.0; }
+    return (1.0 - (($p - 0.92) / 0.08));
+}
+
+function Bg-Esc([double]$r, [double]$g, [double]$b) {
+    $ri = [int][Math]::Max(0, [Math]::Min(255, $r));
+    $gi = [int][Math]::Max(0, [Math]::Min(255, $g));
+    $bi = [int][Math]::Max(0, [Math]::Min(255, $b));
+    return "$esc[48;2;${ri};${gi};${bi}m";
+}
+
+function New-Bolt([int]$maxW, [int]$maxH) {
+    $cells = New-Object System.Collections.Generic.List[object];
+    if (($maxW -lt 12) -or ($maxH -lt 10)) { return $cells; }
+    $bx   = $rng.Next(5, ($maxW - 5));
+    $endY = $rng.Next([int]($maxH * 0.45), [int]($maxH * 0.78));
+    for ($by = 1; ($by -le $endY); $by++) {
+        $step  = $rng.Next(-1, 2);
+        $bx    = [Math]::Max(1, [Math]::Min(($maxW - 2), ($bx + $step)));
+        $glyph = if ($step -lt 0) { [char]'/' } elseif ($step -gt 0) { [char]'\' } else { [char]'|' };
+        $cells.Add([PSCustomObject]@{ X = $bx; Y = $by; G = $glyph; Main = $true });
+        if (($by -gt 3) -and ($by -lt ($endY - 3)) -and ($rng.NextDouble() -lt 0.14)) {
+            $fx = $bx; $fd = if ($rng.Next(0, 2) -eq 0) { -1 } else { 1 };
+            $fl = $rng.Next(3, 7);
+            for ($fy = ($by + 1); ($fy -le ($by + $fl)); $fy++) {
+                $fs = if ($rng.NextDouble() -lt 0.65) { $fd } else { 0 };
+                $fx = [Math]::Max(1, [Math]::Min(($maxW - 2), ($fx + $fs)));
+                $fg = if ($fs -lt 0) { [char]'/' } elseif ($fs -gt 0) { [char]'\' } else { [char]'|' };
+                $cells.Add([PSCustomObject]@{ X = $fx; Y = $fy; G = $fg; Main = $false });
+            }
+        }
+    }
+    return $cells;
+}
+
+function Set-SkyCell([int]$x, [int]$y, [char]$ch, [string]$col) {
+    if ((Get-BaseCh $x $y) -eq ' ') { Set-AnimCell $x $y $ch $col; }
+}
+function Set-SkyText([int]$x, [int]$y, [string]$text, [string]$col) {
+    for ($i = 0; ($i -lt $text.Length); $i++) { Set-SkyCell ($x + $i) $y $text[$i] $col; }
+}
+
 function Render-Sun([int]$tick) {
     if ($script:sunX -lt 0) { return; }
     $sx = $script:sunX;
     $sy = $script:sunY;
     $pulse = ((($tick -shr 2) -band 1) -eq 0);
 
-    Set-AnimText ($sx - 2) ($sy - 1) ".---." $sunMid;
-    Set-AnimText ($sx - 3) $sy       "( (O) )" $sunCore;
-    Set-AnimText ($sx - 2) ($sy + 1) "'---'" $sunMid;
+    Set-SkyText ($sx - 2) ($sy - 1) ".---." $sunMid;
+    Set-SkyText ($sx - 3) $sy       "( (O) )" $sunCore;
+    Set-SkyText ($sx - 2) ($sy + 1) "'---'" $sunMid;
 
     if ($pulse) {
-        Set-AnimCell $sx       ($sy - 3) $cPipe  $sunRay;
-        Set-AnimCell $sx       ($sy - 2) $cPipe  $sunMid;
-        Set-AnimCell $sx       ($sy + 2) $cPipe  $sunMid;
-        Set-AnimCell $sx       ($sy + 3) $cPipe  $sunRay;
-
-        Set-AnimCell ($sx - 5) $sy       '-'     $sunRay;
-        Set-AnimCell ($sx - 4) $sy       '-'     $sunMid;
-        Set-AnimCell ($sx + 4) $sy       '-'     $sunMid;
-        Set-AnimCell ($sx + 5) $sy       '-'     $sunRay;
-
-        Set-AnimCell ($sx - 4) ($sy - 2) $cBack  $sunRay;
-        Set-AnimCell ($sx + 4) ($sy - 2) $cSlash $sunRay;
-        Set-AnimCell ($sx - 4) ($sy + 2) $cSlash $sunRay;
-        Set-AnimCell ($sx + 4) ($sy + 2) $cBack  $sunRay;
+        Set-SkyCell $sx       ($sy - 3) $cPipe  $sunRay;
+        Set-SkyCell $sx       ($sy - 2) $cPipe  $sunMid;
+        Set-SkyCell $sx       ($sy + 2) $cPipe  $sunMid;
+        Set-SkyCell $sx       ($sy + 3) $cPipe  $sunRay;
+        Set-SkyCell ($sx - 5) $sy       '-'     $sunRay;
+        Set-SkyCell ($sx - 4) $sy       '-'     $sunMid;
+        Set-SkyCell ($sx + 4) $sy       '-'     $sunMid;
+        Set-SkyCell ($sx + 5) $sy       '-'     $sunRay;
+        Set-SkyCell ($sx - 4) ($sy - 2) $cBack  $sunRay;
+        Set-SkyCell ($sx + 4) ($sy - 2) $cSlash $sunRay;
+        Set-SkyCell ($sx - 4) ($sy + 2) $cSlash $sunRay;
+        Set-SkyCell ($sx + 4) ($sy + 2) $cBack  $sunRay;
     } else {
-        Set-AnimCell $sx       ($sy - 2) ':'     $sunRay;
-        Set-AnimCell $sx       ($sy + 2) ':'     $sunRay;
-        Set-AnimCell ($sx - 4) $sy       '='     $sunRay;
-        Set-AnimCell ($sx + 4) $sy       '='     $sunRay;
-
-        Set-AnimCell ($sx - 3) ($sy - 2) '.'     $sunMid;
-        Set-AnimCell ($sx + 3) ($sy - 2) '.'     $sunMid;
-        Set-AnimCell ($sx - 3) ($sy + 2) "'"     $sunMid;
-        Set-AnimCell ($sx + 3) ($sy + 2) "'"     $sunMid;
-
-        Set-AnimCell ($sx - 5) ($sy - 1) '.'     $sunRay;
-        Set-AnimCell ($sx + 5) ($sy - 1) '.'     $sunRay;
-        Set-AnimCell ($sx - 5) ($sy + 1) '.'     $sunRay;
-        Set-AnimCell ($sx + 5) ($sy + 1) '.'     $sunRay;
+        Set-SkyCell $sx       ($sy - 2) ':'     $sunRay;
+        Set-SkyCell $sx       ($sy + 2) ':'     $sunRay;
+        Set-SkyCell ($sx - 4) $sy       '='     $sunRay;
+        Set-SkyCell ($sx + 4) $sy       '='     $sunRay;
+        Set-SkyCell ($sx - 3) ($sy - 2) '.'     $sunMid;
+        Set-SkyCell ($sx + 3) ($sy - 2) '.'     $sunMid;
+        Set-SkyCell ($sx - 3) ($sy + 2) "'"     $sunMid;
+        Set-SkyCell ($sx + 3) ($sy + 2) "'"     $sunMid;
+        Set-SkyCell ($sx - 5) ($sy - 1) '.'     $sunRay;
+        Set-SkyCell ($sx + 5) ($sy - 1) '.'     $sunRay;
+        Set-SkyCell ($sx - 5) ($sy + 1) '.'     $sunRay;
+        Set-SkyCell ($sx + 5) ($sy + 1) '.'     $sunRay;
     }
 }
 
 function Render-Frame([int]$tick) {
+    if ($script:growing -and (($script:growScale -le 0) -or $script:instantNow)) { return; }
+    $w = $script:w; $h = $script:h;
+    $nowMs = $script:clk.ElapsedMilliseconds;
+    $wm    = $script:windMul[$script:windLevel];
+    $wx    = $script:weatherIdx;
+
+    # ----- time of day -----
+    $mode = $script:timeMode;
+    if ($mode -eq 0)     { $p = ((($nowMs / [double]$script:cycleMs) + 0.06) % 1.0); }
+    elseif ($mode -eq 1) { $p = 0.25; }
+    else                 { $p = 0.75; }
+    $nightness = Get-Nightness $p;
+    $isNight   = ($nightness -gt 0.5);
+
+    # ----- weather state -----
+    $ovTarget = if (($wx -eq 1) -or ($wx -eq 3)) { 0.62 } elseif ($wx -eq 2) { 0.40 } else { 0.0 };
+    $script:overcast += (($ovTarget - $script:overcast) * 0.04);
+    $ov = $script:overcast;
+    if (($script:flash -le 0) -and ($wx -eq 3) -and ($rng.NextDouble() -lt 0.006)) {
+        $script:flash = 6;
+        $script:bolt  = New-Bolt $w $h;
+    }
+    $flashK = ($script:flash / 6.0);
+
+    # ----- sky colors and per-row background -----
+    $sky = Get-Sky $p;
+    $grayTop = 66 * (1.0 - (0.6 * $nightness));
+    for ($j = 0; ($j -lt 6); $j++) {
+        $gv = $grayTop + (8 * ($j % 3));
+        $sky[$j] = (($sky[$j] * (1.0 - $ov)) + ($gv * $ov)) + (95.0 * $flashK);
+    }
+    $groundStart = ($h - 3);
+    for ($r = 0; ($r -lt ($h - 1)); $r++) {
+        if (-not $script:bgOn) { $new = ""; }
+        elseif ($r -ge $groundStart) {
+            $gd = 1.0 - (0.7 * $nightness);
+            $new = Bg-Esc ((40 * $gd) + (70 * $flashK)) ((36 * $gd) + (70 * $flashK)) ((32 * $gd) + (70 * $flashK));
+        } else {
+            $f = ($r / [double][Math]::Max(1, ($groundStart - 1)));
+            $new = Bg-Esc ($sky[0] + (($sky[3] - $sky[0]) * $f)) ($sky[1] + (($sky[4] - $sky[1]) * $f)) ($sky[2] + (($sky[5] - $sky[2]) * $f));
+        }
+        $script:rowBg[$r] = $new;
+        if ($new -ne $script:rowBgPrev[$r]) { Invalidate-Row $r; $script:rowBgPrev[$r] = $new; }
+    }
+
     [Array]::Copy($script:baseCh,  $script:frameCh,  $script:baseCh.Length);
     [Array]::Copy($script:baseCol, $script:frameCol, $script:baseCol.Length);
 
-    if ($isNight) {
-        for ($s = 0; ($s -lt $script:stars.Count); $s++) {
+    # ----- stars fade in at dusk -----
+    if ($nightness -gt 0.02) {
+        $lim = [int]($script:stars.Count * $nightness);
+        for ($s = 0; ($s -lt $lim); $s++) {
             $st = $script:stars[$s];
             if ((Get-BaseCh $st.X $st.Y) -eq ' ') {
                 $twinkle = ((($tick + $st.Phase) -band 7) -lt 5);
@@ -270,23 +522,112 @@ function Render-Frame([int]$tick) {
                 Set-AnimCell $st.X $st.Y $ch $starCol;
             }
         }
-    } else {
-        Render-Sun $tick;
-        for ($c = 0; ($c -lt $script:clouds.Count); $c++) {
+    }
+
+    # ----- sun and moon travel across the sky -----
+    $hy = ($h - 7);
+    if ($ov -lt 0.55) {
+        if ($p -lt 0.5) {
+            $u = ($p / 0.5);
+            $script:sunX = [int](10 + ($u * ($w - 20)));
+            $script:sunY = [int]($hy - ([Math]::Sin([Math]::PI * $u) * ($hy - 4)));
+            if ($script:sunY -le ($h - 7)) { Render-Sun $tick; }
+        } else {
+            $u = (($p - 0.5) / 0.5);
+            $mx = [int](10 + ($u * ($w - 20)));
+            $my = [int]($hy - ([Math]::Sin([Math]::PI * $u) * ($hy - 4)));
+            Set-SkyText ($mx - 3) ($my - 1) " .---." $moonCol;
+            Set-SkyText ($mx - 3) $my       "(  (  " $moonCol;
+            Set-SkyText ($mx - 3) ($my + 1) " '---'" $moonCol;
+        }
+    }
+
+    # ----- clouds (extra, darker ones roll in with bad weather) -----
+    $showCount = if ($ov -gt 0.2) { $script:clouds.Count } else { 3 };
+    $cCol = if ($ov -gt 0.3) { $cloudDark } else { $cloudCol };
+    if (($nightness -lt 0.6) -or ($ov -gt 0.2)) {
+        for ($c = 0; ($c -lt $showCount); $c++) {
             $cl = $script:clouds[$c];
-            if ($windActive -and (($tick -band 3) -eq 0)) {
-                $cl.X += 1;
-                if ($cl.X -ge $script:w) { $cl.X = (-$cl.Text.Length); }
+            if ($windActive) {
+                $cl.Acc += (0.25 * $wm);
+                if ($cl.Acc -ge 1.0) {
+                    $cl.X += [int][Math]::Floor($cl.Acc);
+                    $cl.Acc -= [Math]::Floor($cl.Acc);
+                    if ($cl.X -ge $w) { $cl.X = (-$cl.Text.Length); }
+                }
             }
             for ($i = 0; ($i -lt $cl.Text.Length); $i++) {
                 $px = ($cl.X + $i);
-                if (($px -ge 0) -and ($px -lt $script:w) -and ((Get-BaseCh $px $cl.Y) -eq ' ')) {
-                    Set-AnimCell $px $cl.Y $cl.Text[$i] $cloudCol;
+                if (($px -ge 0) -and ($px -lt $w) -and ((Get-BaseCh $px $cl.Y) -eq ' ') -and ($cl.Text[$i] -ne ' ')) {
+                    Set-AnimCell $px $cl.Y $cl.Text[$i] $cCol;
                 }
             }
         }
     }
 
+    # ----- ambient life: birds by day, shooting stars and fireflies by night -----
+    if (($nightness -lt 0.25) -and ($ov -lt 0.3) -and ($script:birds.Count -eq 0) -and ($rng.NextDouble() -lt 0.006)) {
+        $dir = if ($rng.Next(0, 2) -eq 0) { 1 } else { -1 };
+        $script:birds.Add([PSCustomObject]@{
+            X = if ($dir -eq 1) { -6.0 } else { [double]($w + 6) };
+            Y = [double]$rng.Next(3, [Math]::Max(5, [int]($h * 0.35)));
+            VX = ($dir * (0.45 + ($rng.NextDouble() * 0.4)));
+            N = $rng.Next(3, 7); Dir = $dir; Ph = $rng.Next(0, 4);
+        });
+    }
+    for ($b = ($script:birds.Count - 1); ($b -ge 0); $b--) {
+        $bd = $script:birds[$b];
+        $bd.X += ($bd.VX * (0.6 + (0.4 * $wm)));
+        if (($bd.X -lt -14) -or ($bd.X -gt ($w + 14))) { $script:birds.RemoveAt($b); continue; }
+        for ($m = 0; ($m -lt $bd.N); $m++) {
+            $half = [int](($m + 1) / 2);
+            $dyy  = if (($m -band 1) -eq 1) { $half } else { (-$half) };
+            if ($m -eq 0) { $dyy = 0; $half = 0; }
+            $bx = [int]($bd.X - ($bd.Dir * $half * 2));
+            $by = [int]([Math]::Round($bd.Y + $dyy + ([Math]::Sin(($nowMs / 600.0) + $m) * 0.4)));
+            if ((Get-BaseCh $bx $by) -eq ' ') {
+                $g = if ((($tick + $bd.Ph + $m) -band 3) -lt 2) { 'v' } else { '^' };
+                Set-AnimCell $bx $by $g $birdCol;
+            }
+        }
+    }
+
+    if (($nightness -gt 0.85) -and ($ov -lt 0.3) -and ($null -eq $script:shoot) -and ($rng.NextDouble() -lt 0.008)) {
+        $sd = if ($rng.Next(0, 2) -eq 0) { 1 } else { -1 };
+        $script:shoot = [PSCustomObject]@{
+            X = [double]$rng.Next(8, ($w - 8)); Y = [double]$rng.Next(1, [Math]::Max(3, [int]($h * 0.3)));
+            VX = ($sd * (1.5 + ($rng.NextDouble() * 0.8))); VY = (0.45 + ($rng.NextDouble() * 0.35));
+        };
+    }
+    if ($null -ne $script:shoot) {
+        $ss = $script:shoot;
+        $ss.X += $ss.VX; $ss.Y += $ss.VY;
+        if (($ss.X -lt -4) -or ($ss.X -gt ($w + 4)) -or ($ss.Y -gt ($h * 0.7))) { $script:shoot = $null; }
+        else {
+            for ($t = 6; ($t -ge 1); $t--) {
+                $tx = [int]([Math]::Round($ss.X - ($ss.VX * $t * 0.7))); $ty = [int]([Math]::Round($ss.Y - ($ss.VY * $t * 0.7)));
+                if ((Get-BaseCh $tx $ty) -eq ' ') { Set-AnimCell $tx $ty $(if ($t -le 2) { '+' } else { '.' }) $starCol; }
+            }
+            Set-AnimCell ([int][Math]::Round($ss.X)) ([int][Math]::Round($ss.Y)) '*' $shootCol;
+        }
+    }
+
+    if (($nightness -gt 0.55) -and ($ov -lt 0.35)) {
+        for ($f = 0; ($f -lt $script:flies.Count); $f++) {
+            $fy = $script:flies[$f];
+            if ($windActive) {
+                if ($rng.NextDouble() -lt 0.3) { $fy.VX = ($rng.Next(-1, 2) * 0.5); }
+                if ($rng.NextDouble() -lt 0.3) { $fy.VY = ($rng.Next(-1, 2) * 0.3); }
+                $fy.X += $fy.VX; $fy.Y += $fy.VY;
+                if ($fy.X -lt 2) { $fy.X = 2.0; } elseif ($fy.X -gt ($w - 3)) { $fy.X = [double]($w - 3); }
+                if ($fy.Y -lt ($h * 0.45)) { $fy.Y = ($h * 0.45); } elseif ($fy.Y -gt ($h - 5)) { $fy.Y = [double]($h - 5); }
+            }
+            $fx = [int][Math]::Round($fy.X); $fyy = [int][Math]::Round($fy.Y);
+            if ((((($tick + $fy.Ph) -band 7)) -lt 6) -and ((Get-BaseCh $fx $fyy) -eq ' ')) { Set-AnimCell $fx $fyy '*' $flyCol; }
+        }
+    }
+
+    # ----- water, flowers, vines (original animations) -----
     if ($script:waveRow -ge 0) {
         $wChars = @('~', '-', '~', '_');
         for ($x = $script:waveLeft1; ($x -le $script:waveLeft2); $x++) {
@@ -320,6 +661,7 @@ function Render-Frame([int]$tick) {
                 $phase = (($tick + $vn.Phase) -band 15);
                 if ($phase -ge 10) { $drift = 1; }
                 elseif (($phase -ge 5) -and ($phase -le 7)) { $drift = -1; }
+                if (($wm -gt 2) -and ($drift -ne 0)) { $drift *= 2; }
             }
             for ($step = 0; ($step -lt $vn.Len); $step++) {
                 $offsetX = if ($step -gt ($vn.Len / 2)) { $drift } else { 0 };
@@ -333,27 +675,27 @@ function Render-Frame([int]$tick) {
         }
     }
 
-    for ($p = 0; ($p -lt $script:particles.Count); $p++) {
-        $pt = $script:particles[$p];
+    # ----- tree particles: petals, leaves, butterflies, fireflies, snow, gulls (original, now wind-scaled) -----
+    for ($p2 = 0; ($p2 -lt $script:particles.Count); $p2++) {
+        $pt = $script:particles[$p2];
         if ($windActive) {
-            $pt.X += $pt.VX;
-            $pt.Y += $pt.VY;
+            $pt.X += ($pt.VX * $wm);
+            $pt.Y += ($pt.VY * $wm);
             if (($pt.Kind -eq "butterfly") -or ($pt.Kind -eq "firefly") -or ($pt.Kind -eq "sparkle")) {
                 if ($rng.NextDouble() -lt 0.25) { $pt.VX = ($rng.Next(-1, 2) * 0.6); }
                 if ($rng.NextDouble() -lt 0.25) { $pt.VY = ($rng.Next(-1, 2) * 0.35); }
                 if ($pt.Y -lt 3) { $pt.VY = 0.3; }
-                if ($pt.Y -gt ($script:h - 5)) { $pt.VY = -0.3; }
+                if ($pt.Y -gt ($h - 5)) { $pt.VY = -0.3; }
             }
-            if ($pt.X -lt 1) { $pt.X = ($script:w - 2); }
-            if ($pt.X -ge ($script:w - 1)) { $pt.X = 1; }
-            if ($pt.Y -ge ($script:h - 3)) {
+            if ($pt.X -lt 1) { $pt.X = ($w - 2); }
+            if ($pt.X -ge ($w - 1)) { $pt.X = 1; }
+            if ($pt.Y -ge ($h - 3)) {
                 if (($pt.Kind -eq "snow") -or ($pt.Kind -eq "petal") -or ($pt.Kind -eq "leaf")) {
                     $pt.Y = 2;
-                    $pt.X = $rng.Next(2, ($script:w - 2));
+                    $pt.X = $rng.Next(2, ($w - 2));
                 }
             }
         }
-
         $ix = [int][Math]::Round($pt.X);
         $iy = [int][Math]::Round($pt.Y);
         if ((Get-BaseCh $ix $iy) -eq ' ') {
@@ -364,9 +706,7 @@ function Render-Frame([int]$tick) {
                 $flap = if ((($tick + $pt.Phase) -band 3) -lt 2) { 'v' } else { '~' };
                 Set-AnimCell $ix $iy $flap $cloudCol;
             } elseif ($pt.Kind -eq "firefly") {
-                if ((($tick + $pt.Phase) -band 3) -ne 0) {
-                    Set-AnimCell $ix $iy '*' $flyCol;
-                }
+                if ((($tick + $pt.Phase) -band 3) -ne 0) { Set-AnimCell $ix $iy '*' $flyCol; }
             } elseif ($pt.Kind -eq "sparkle") {
                 $sp = if ((($tick + $pt.Phase) -band 3) -eq 0) { '+' } elseif ((($tick + $pt.Phase) -band 1) -eq 0) { '*' } else { '.' };
                 Set-AnimCell $ix $iy $sp $pt.Col;
@@ -376,68 +716,155 @@ function Render-Frame([int]$tick) {
         }
     }
 
-    $sb = New-Object -TypeName System.Text.StringBuilder -ArgumentList (($script:w * $script:h) + ($script:h * 20));
-    $curCol = "";
-    $maxRow = ($script:h - 1);
-    for ($r = 0; ($r -lt $maxRow); $r++) {
-        [void]$sb.Append("$esc[$($r + 1);1H");
-        $offset = ($r * $script:w);
-        for ($c = 0; ($c -lt $script:w); $c++) {
-            $col = $script:frameCol[($offset + $c)];
-            if ($col -ne $curCol) {
-                $curCol = $col;
-                if ($col -eq "") { [void]$sb.Append($reset); } else { [void]$sb.Append($col); }
+    # ----- weather: rain / snow / storm -----
+    $wTarget = if ($wx -eq 1) { [int](($w * $h) / 50) } elseif ($wx -eq 3) { [int](($w * $h) / 34) } elseif ($wx -eq 2) { [int](($w * $h) / 70) } else { 0 };
+    while ($script:wxParts.Count -gt $wTarget) { $script:wxParts.RemoveAt($script:wxParts.Count - 1); }
+    while ($script:wxParts.Count -lt $wTarget) {
+        $script:wxParts.Add([PSCustomObject]@{ X = $rng.NextDouble() * $w; Y = $rng.NextDouble() * ($h - 3); V = (0.9 + ($rng.NextDouble() * 0.7)); Ph = $rng.NextDouble() * 6.28; });
+    }
+    if ($wTarget -gt 0) {
+        $bch = $script:baseCh; $fch = $script:frameCh; $fco = $script:frameCol;
+        $gy = ($h - 3);
+        $isSnow = ($wx -eq 2);
+        $slant = ($wm * 0.22);
+        $rg = if ($slant -gt 0.2) { [char]'\' } else { [char]'|' };
+        $sway = ($wm * 0.12);
+        $sinT = $nowMs / 700.0;
+        for ($i = 0; ($i -lt $script:wxParts.Count); $i++) {
+            $d = $script:wxParts[$i];
+            if ($isSnow) {
+                $d.Y += ($d.V * 0.28);
+                $d.X += ($sway + ([Math]::Sin($sinT + $d.Ph) * 0.18));
+            } else {
+                $d.Y += $d.V;
+                $d.X += $slant;
             }
-            [void]$sb.Append($script:frameCh[($offset + $c)]);
+            if ($d.X -ge $w) { $d.X -= $w; } elseif ($d.X -lt 0) { $d.X += $w; }
+            $ix = [int]$d.X; $iy = [int]$d.Y;
+            if ($iy -ge $gy) {
+                if ((-not $isSnow) -and ($ix -lt $w)) {
+                    $gi = (($gy * $w) + $ix);
+                    if ($bch[$gi] -eq ' ') { $fch[$gi] = [char]'.'; $fco[$gi] = $rainCol; }
+                }
+                $d.Y = 0.0; $d.X = $rng.NextDouble() * $w;
+                continue;
+            }
+            if (($ix -ge $w) -or ($iy -lt 0)) { continue; }
+            $gi = (($iy * $w) + $ix);
+            if ($bch[$gi] -eq ' ') {
+                if ($isSnow) { $fch[$gi] = $(if ($d.V -gt 1.3) { [char]'*' } else { [char]'.' }); $fco[$gi] = $snowCol; }
+                else { $fch[$gi] = $rg; $fco[$gi] = $rainCol; }
+            }
         }
     }
 
-    if ($showHud) {
-        $tName = $typeOrder[$typeIdx].ToUpper();
-        $numLabel = "$($typeIdx + 1)/$($typeOrder.Count)";
-        $cName = $leafOrder[$colorIdx];
-        $skyLabel = if ($isNight) { "Night" } else { "Day" };
-        $hud = " [$tName $numLabel] ($cName | $skyLabel)  [T]ree/[P]rev  [C]olor  [D]ay/Night  [W]ind  [R]egrow  [H]ide  [Q]uit";
-        if ($hud.Length -ge $script:w) { $hud = $hud.Substring(0, ($script:w - 1)); }
-        [void]$sb.Append("$esc[$($script:h);1H$hudDim$hud$esc[K");
-    } else {
-        [void]$sb.Append("$esc[$($script:h);1H$reset$esc[K");
+    # ----- lightning -----
+    if ($script:flash -gt 0) {
+        if (($script:flash -ge 3) -and ($null -ne $script:bolt)) {
+            foreach ($bc in $script:bolt) {
+                if ($bc.Main -or ($script:flash -ge 5)) { Set-AnimCell $bc.X $bc.Y $bc.G $(if ($bc.Main) { $boltCore } else { $boltGlow }); }
+            }
+        }
+        $script:flash--;
     }
 
-    [void]$sb.Append($reset);
-    [Console]::Write($sb.ToString());
+    # ----- render only what changed -----
+    $maxRow = ($h - 1);
+    $sbo = $script:sb;
+    [void]$sbo.Clear();
+    [void]$sbo.Append((Get-DiffString $maxRow));
+    [void]$sbo.Append($reset);
+
+    $tName = $typeOrder[$typeIdx].ToUpper();
+    if ($script:showHud) {
+        $tLabel = if ($mode -eq 1) { "Day" } elseif ($mode -eq 2) { "Night" } else {
+            $nm = if (($p -lt 0.08) -or ($p -ge 0.94)) { "Dawn" } elseif ($p -lt 0.44) { "Day" } elseif ($p -lt 0.58) { "Dusk" } else { "Night" };
+            "$nm~"
+        };
+        $wName = @("clear", "rain", "snow", "storm")[$wx];
+        $gName = if ($script:growScale -le 0) { "instant" } else { "$($script:growScale)x" };
+        $wName2 = @("off", "light", "breeze", "gale")[$script:windLevel];
+        $loopTag = if ($autoLoop) { " | loop" } else { "" };
+        $info = " [$tName $($typeIdx + 1)/$($typeOrder.Count)] $($leafOrder[$colorIdx]) | $tLabel | $wName | wind $wName2 | grow $gName$loopTag";
+        $keys = "   T/P/X tree  C color  D time  E weather  W wind  G growth  R regrow  L loop  K bg  H hide  Q quit";
+        if (($info + $keys).Length -ge $w) { $keys = ""; }
+        if ($info.Length -ge $w) { $info = $info.Substring(0, ($w - 1)); }
+        [void]$sbo.Append("$esc[$h;1H$hudHi$info$hudDim$keys$esc[K$reset");
+    } else {
+        [void]$sbo.Append("$esc[$h;1H$reset$esc[K");
+    }
+    [Console]::Write($sbo.ToString());
 }
 
 function Build-Sky {
-    if ($isNight) {
-        $mx = [Math]::Max(8, ($script:w - 16));
-        Set-BaseText $mx 2 " .---." $moonCol;
-        Set-BaseText $mx 3 "(  (  " $moonCol;
-        Set-BaseText $mx 4 " '---'" $moonCol;
-
-        $starCount = [Math]::Min(38, [int](($script:w * $script:h) / 85));
-        $sChars = @('*', '+', '.');
-        for ($i = 0; ($i -lt $starCount); $i++) {
-            $script:stars.Add([PSCustomObject]@{
-                X     = $rng.Next(2, ($script:w - 2));
-                Y     = $rng.Next(1, [Math]::Max(4, [int]($script:h * 0.45)));
-                Ch    = $sChars[$rng.Next(0, $sChars.Count)];
-                Phase = $rng.Next(0, 8);
-            });
-        }
-    } else {
-        $script:sunX = [Math]::Max(8, ($script:w - 11));
-        $script:sunY = 4;
-
-        $cloudShapes = @(" .--(  )--. ", " .-(    )-. ", "  .(  ).  ");
-        for ($i = 0; ($i -lt 3); $i++) {
-            $script:clouds.Add([PSCustomObject]@{
-                X    = $rng.Next(3, [Math]::Max(10, ($script:w - 24)));
-                Y    = (2 + ($i * 2));
-                Text = $cloudShapes[$i];
-            });
-        }
+    $cloudShapes = @(" .--(  )--. ", " .-(    )-. ", "  .(  ).  ", " .--(     )--. ", "  .-(   )-.  ", " .(      ). ");
+    for ($i = 0; ($i -lt 6); $i++) {
+        $script:clouds.Add([PSCustomObject]@{
+            X    = $rng.Next(3, [Math]::Max(10, ($script:w - 24)));
+            Y    = (2 + ($i * 2) - $(if ($i -ge 3) { 1 } else { 0 }));
+            Text = $cloudShapes[$i];
+            Acc  = 0.0;
+        });
     }
+    $starCount = [Math]::Min(70, [int](($script:w * $script:h) / 60));
+    $sChars = @('*', '+', '.');
+    for ($i = 0; ($i -lt $starCount); $i++) {
+        $script:stars.Add([PSCustomObject]@{
+            X     = $rng.Next(2, ($script:w - 2));
+            Y     = $rng.Next(1, [Math]::Max(4, [int]($script:h * 0.5)));
+            Ch    = $sChars[$rng.Next(0, $sChars.Count)];
+            Phase = $rng.Next(0, 8);
+        });
+    }
+    for ($i = 0; ($i -lt 14); $i++) {
+        $script:flies.Add([PSCustomObject]@{
+            X  = [double]$rng.Next(3, ($script:w - 3));
+            Y  = [double]$rng.Next([int]($script:h * 0.5), ($script:h - 5));
+            VX = 0.0; VY = 0.0; Ph = $rng.Next(0, 8);
+        });
+    }
+}
+
+# ---------- input (shared by the main loop and the in-growth abort check) ----------
+function Process-Key($k) {
+    switch ($k.Key) {
+        'Q'      { return "quit"; }
+        'Escape' { return "quit"; }
+        'R'      { return "regrow"; }
+        'T'      { $script:typeIdx = Next-Idx $script:typeIdx $typeOrder.Count; return "regrow"; }
+        'P'      { $script:typeIdx = Prev-Idx $script:typeIdx $typeOrder.Count; return "regrow"; }
+        'X'      { $script:typeIdx = $rng.Next(0, $typeOrder.Count); return "regrow"; }
+        'C'      { $script:colorIdx = Next-Idx $script:colorIdx $leafOrder.Count; return "regrow"; }
+        'D'      { $script:timeMode = (($script:timeMode + 1) % 3); return "none"; }
+        'E'      { $script:weatherIdx = (($script:weatherIdx + 1) % 4); return "none"; }
+        'W'      { $script:windLevel = (($script:windLevel + 1) % 4); $script:windActive = ($script:windLevel -gt 0); return "none"; }
+        'G'      {
+            $gi = [Array]::IndexOf($script:growLevels, $script:growScale);
+            $script:growScale = $script:growLevels[((($gi + 1) % $script:growLevels.Count))];
+            return "none";
+        }
+        'K'      { $script:bgOn = -not $script:bgOn; return "none"; }
+        'H'      { $script:showHud = -not $script:showHud; return "none"; }
+        'L'      { $script:autoLoop = -not $script:autoLoop; $script:loopDeadline = ($script:clk.ElapsedMilliseconds + 30000); return "none"; }
+    }
+    return "none";
+}
+
+# Called all through tree growth. Harmless keys (wind, weather, HUD...) apply instantly and growth carries on;
+# keys that change the tree abort growth cleanly and are re-run by the main loop (no more half-grown trees).
+function Test-Abort {
+    if ($script:pending -ne "") { return $true; }
+    while ([Console]::KeyAvailable) {
+        $k = [Console]::ReadKey($true);
+        $act = Process-Key $k;
+        if ($act -ne "none") { $script:pending = $act; return $true; }
+    }
+    return $false;
+}
+
+function Grow-Delay([int]$ms) {
+    if (($script:growScale -le 0) -or $script:instantNow) { return; }
+    Start-Sleep -Milliseconds ([Math]::Max(1, [int]($ms / $script:growScale)));
 }
 
 function Draw-TrunkSegment([int]$x, [int]$y, [int]$thick, [int]$stepX) {
@@ -594,7 +1021,7 @@ function Grow-Oak([bool]$isBonsai) {
     $sway = if ($rng.Next(0, 2) -eq 0) { -1 } else { 1 };
 
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $stepX = if (($s -band 1) -eq 0) { $sway } else { 0 };
         if ($rng.NextDouble() -lt 0.25) { $sway = (-$sway); }
         $curX += $stepX;
@@ -605,7 +1032,7 @@ function Grow-Oak([bool]$isBonsai) {
         }
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
@@ -624,7 +1051,7 @@ function Grow-Oak([bool]$isBonsai) {
 
     $tick = $trunkH;
     while ($tips.Count -gt 0) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
             $t = $tips[$i];
             $t.Life--;
@@ -667,18 +1094,18 @@ function Grow-Oak([bool]$isBonsai) {
         }
         $tick++;
         Render-Frame $tick;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     for ($n = 0; ($n -lt $nodes.Count); $n++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $nd = $nodes[$n];
         $rx = $rng.Next(5, 8);
         $ry = if ($isBonsai) { 2 } else { 3 };
         Draw-LeafCluster $nd.X $nd.Y $rx $ry $isBonsai $cMain $cDark $cHi;
         $tick++;
         Render-Frame $tick;
-        Start-Sleep -Milliseconds 20;
+        Grow-Delay 20;
     }
 
     if ((-not $isBonsai) -and ($nodes.Count -gt 0)) {
@@ -733,10 +1160,10 @@ function Grow-Pine {
     $topY   = [Math]::Max(2, ($by - $treeH));
 
     for ($y = $by; ($y -gt ($by - $trunkH)); $y--) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Set-BaseText ($cx - 1) $y $sPipe3 $bark;
         Render-Frame 0;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $boughStart = ($by - $trunkH);
@@ -744,7 +1171,7 @@ function Grow-Pine {
     $maxHalfW   = [Math]::Min(21, [int]($script:w / 3));
 
     for ($step = 0; ($step -le $boughH); $step++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $y         = ($boughStart - $step);
         $progress  = ($step / [double]$boughH);
         $tierMod   = ($step -band 3);
@@ -766,7 +1193,7 @@ function Grow-Pine {
             Set-BaseCell ($cx + $halfW - 2) ($y + 1) '8' $wood;
         }
         Render-Frame $step;
-        Start-Sleep -Milliseconds 18;
+        Grow-Delay 18;
     }
     Set-BaseCell $cx ($topY - 1) '^' $cHi;
 
@@ -813,7 +1240,7 @@ function Grow-Palm {
     $accX   = 0.0;
 
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $accX += ([Math]::Sin(($s / [double]$trunkH) * 1.5) * 0.48 * $lean);
         if ($accX -ge 1.0)  { $curX += 1; $accX -= 1.0; }
         if ($accX -le -1.0) { $curX -= 1; $accX += 1.0; }
@@ -824,7 +1251,7 @@ function Grow-Palm {
         $curY--;
         if ($curY -le 5) { break; }
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $topX = $curX;
@@ -835,7 +1262,7 @@ function Grow-Palm {
     $frondLen = [Math]::Min(15, [int]($script:w / 4));
 
     for ($aIdx = 0; ($aIdx -lt $angles.Count); $aIdx++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $ang = $angles[$aIdx];
         $fx  = [double]$topX;
         $fy  = [double]$topY;
@@ -862,7 +1289,7 @@ function Grow-Palm {
                 }
             }
             Render-Frame $d;
-            Start-Sleep -Milliseconds 8;
+            Grow-Delay 8;
         }
     }
 
@@ -899,11 +1326,11 @@ function Grow-Willow {
     $trunkH = [Math]::Max(6, [int]($script:h * 0.32));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 4 0;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $crownW = [Math]::Min(24, [int]($script:w / 3));
@@ -972,14 +1399,14 @@ function Grow-Desert {
     Set-BaseText ($cx - 2) ($topY - 1) ".---." $cHi;
 
     for ($y = $by; ($y -ge $topY); $y--) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Set-BaseCell ($cx - 2) $y '('    $cMain;
         Set-BaseCell ($cx - 1) $y $cPipe  $cDark;
         Set-BaseCell $cx       $y $cPipe  $cHi;
         Set-BaseCell ($cx + 1) $y $cPipe  $cDark;
         Set-BaseCell ($cx + 2) $y ')'    $cMain;
         Render-Frame ($by - $y);
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     Set-BaseText ($cx - 1) ($topY - 2) "*@*" $flowerRed;
@@ -991,13 +1418,13 @@ function Grow-Desert {
         Set-BaseCell ($cx - $dx) ($lArmY + 1) '_' $cDark;
     }
     for ($dy = 0; ($dy -lt $lArmH); $dy++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $ay = ($lArmY - $dy);
         Set-BaseCell ($cx - 8) $ay '('    $cMain;
         Set-BaseCell ($cx - 7) $ay $cPipe  $cHi;
         Set-BaseCell ($cx - 6) $ay ')'    $cDark;
         Render-Frame $dy;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
     Set-BaseText ($cx - 8) ($lArmY - $lArmH)     ".-." $cHi;
     Set-BaseCell ($cx - 7) ($lArmY - $lArmH - 1) '*'   $flowerYel;
@@ -1009,13 +1436,13 @@ function Grow-Desert {
         Set-BaseCell ($cx + $dx) ($rArmY + 1) '_' $cDark;
     }
     for ($dy = 0; ($dy -lt $rArmH); $dy++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $ay = ($rArmY - $dy);
         Set-BaseCell ($cx + 6) $ay '('    $cDark;
         Set-BaseCell ($cx + 7) $ay $cPipe  $cHi;
         Set-BaseCell ($cx + 8) $ay ')'    $cMain;
         Render-Frame $dy;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
     Set-BaseText ($cx + 6) ($rArmY - $rArmH)     ".-." $cHi;
     Set-BaseCell ($cx + 7) ($rArmY - $rArmH - 1) '*'   $flowerRed;
@@ -1051,7 +1478,7 @@ function Grow-Bamboo {
 
     $maxH = [Math]::Max(16, [int]($script:h * 0.82));
     for ($step = 0; ($step -le $maxH); $step++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         for ($sIdx = 0; ($sIdx -lt $stalks.Count); $sIdx++) {
             $st = $stalks[$sIdx];
             if ($step -le $st.H) {
@@ -1087,7 +1514,7 @@ function Grow-Bamboo {
             }
         }
         Render-Frame $step;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     for ($p = 0; ($p -lt 6); $p++) {
@@ -1119,7 +1546,7 @@ function Grow-Baobab {
 
     $trunkH = [Math]::Max(9, [int]($script:h * 0.44));
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $y = ($by - 1 - $s);
         $halfW = if ($s -lt 2) { 5 } elseif ($s -lt ($trunkH - 2)) { 4 } else { 5 };
         for ($dx = (-$halfW); ($dx -le $halfW); $dx++) {
@@ -1130,19 +1557,19 @@ function Grow-Baobab {
             Set-BaseCell ($cx + $dx) $y $ch $col;
         }
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $topY = ($by - 1 - $trunkH);
     $crownOffsets = @(-14, -7, 0, 7, 14);
     for ($i = 0; ($i -lt $crownOffsets.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $bx = ($cx + $crownOffsets[$i]);
         $byOff = ($topY - ($rng.Next(1, 4)));
         Set-BaseText ($bx - 1) ($topY) ($cSlash + $cPipe + $cBack) $bark;
         Draw-LeafCluster $bx $byOff 7 2 $true $cMain $cDark $cHi;
         Render-Frame ($trunkH + $i);
-        Start-Sleep -Milliseconds 25;
+        Grow-Delay 25;
     }
 }
 
@@ -1159,13 +1586,13 @@ function Grow-Maple {
     $curX   = $cx;
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $stepX = if (($s -band 1) -eq 0) { 1 } else { -1 };
         $curX += $stepX;
         Draw-TrunkSegment $curX $curY 4 $stepX;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
@@ -1184,7 +1611,7 @@ function Grow-Maple {
     }
 
     while ($tips.Count -gt 0) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
             $t = $tips[$i];
             $t.Life--;
@@ -1209,15 +1636,15 @@ function Grow-Maple {
             }
         }
         Render-Frame 0;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     for ($n = 0; ($n -lt $nodes.Count); $n++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $nd = $nodes[$n];
         Draw-LeafCluster $nd.X $nd.Y $rng.Next(5, 8) 3 $false $mapleMain $mapleDark $mapleHi;
         Render-Frame $n;
-        Start-Sleep -Milliseconds 20;
+        Grow-Delay 20;
     }
 
     for ($p = 0; ($p -lt 8); $p++) {
@@ -1251,13 +1678,13 @@ function Grow-Crystal {
     $trunkH = [Math]::Max(7, [int]($script:h * 0.30));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Set-BaseCell ($cx - 1) $curY $cSlash $crysDark;
         Set-BaseCell $cx       $curY $cPipe  $crysHi;
         Set-BaseCell ($cx + 1) $curY $cBack  $crysMain;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $shards = @(
@@ -1269,7 +1696,7 @@ function Grow-Crystal {
     );
 
     for ($sIdx = 0; ($sIdx -lt $shards.Count); $sIdx++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $sh = $shards[$sIdx];
         $sx = ($cx + $sh.DX);
         $sy = ($curY + $sh.DY);
@@ -1292,7 +1719,7 @@ function Grow-Crystal {
             }
         }
         Render-Frame ($trunkH + $sIdx);
-        Start-Sleep -Milliseconds 35;
+        Grow-Delay 35;
     }
 
     for ($p = 0; ($p -lt 12); $p++) {
@@ -1334,13 +1761,13 @@ function Grow-Cherry {
     $curX   = $cx;
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $stepX = if (($s -band 1) -eq 0) { -1 } else { 0 };
         $curX += $stepX;
         Draw-TrunkSegment $curX $curY 4 $stepX;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
@@ -1359,7 +1786,7 @@ function Grow-Cherry {
     }
 
     while ($tips.Count -gt 0) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
             $t = $tips[$i];
             $t.Life--;
@@ -1384,15 +1811,15 @@ function Grow-Cherry {
             }
         }
         Render-Frame 0;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     for ($n = 0; ($n -lt $nodes.Count); $n++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $nd = $nodes[$n];
         Draw-LeafCluster $nd.X $nd.Y $rng.Next(6, 9) 3 $false $sakuraMain $sakuraDark $sakuraHi;
         Render-Frame $n;
-        Start-Sleep -Milliseconds 20;
+        Grow-Delay 20;
     }
 
     for ($p = 0; ($p -lt 14); $p++) {
@@ -1432,7 +1859,7 @@ function Grow-Redwood {
     $treeH = [Math]::Max(16, [int]($script:h * 0.84));
     $topY  = [Math]::Max(2, ($by - $treeH));
     for ($y = $by; ($y -ge $topY); $y--) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $prog = (($by - $y) / [double]$treeH);
         $hw = if ($prog -lt 0.25) { 4 } elseif ($prog -lt 0.70) { 3 } else { 2 };
         for ($dx = (-$hw); ($dx -le $hw); $dx++) {
@@ -1443,12 +1870,12 @@ function Grow-Redwood {
             Set-BaseCell ($cx + $dx) $y $ch $col;
         }
         Render-Frame ($by - $y);
-        Start-Sleep -Milliseconds 12;
+        Grow-Delay 12;
     }
 
     $boughStart = ($by - [int]($treeH * 0.42));
     for ($y = $boughStart; ($y -ge $topY); $y -= 2) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $prog  = (($boughStart - $y) / [double][Math]::Max(1, ($boughStart - $topY)));
         $halfW = [Math]::Max(3, [int]((1.0 - ($prog * 0.78)) * [Math]::Min(22, [int]($script:w / 3))));
         for ($dx = (-$halfW); ($dx -le $halfW); $dx++) {
@@ -1462,7 +1889,7 @@ function Grow-Redwood {
             }
         }
         Render-Frame $y;
-        Start-Sleep -Milliseconds 20;
+        Grow-Delay 20;
     }
     Set-BaseCell $cx ($topY - 1) '^' $cHi;
 }
@@ -1488,7 +1915,7 @@ function Grow-Mangrove {
     $archY = ($by - $rootH);
     $offsets = @(-9, -6, -3, 0, 3, 6, 9);
     for ($step = 0; ($step -le $rootH); $step++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $y = ($by - $step);
         $shrink = ($step / [double]$rootH);
         for ($i = 0; ($i -lt $offsets.Count); $i++) {
@@ -1498,17 +1925,17 @@ function Grow-Mangrove {
             Set-BaseCell $rx $y $ch $col;
         }
         Render-Frame $step;
-        Start-Sleep -Milliseconds 18;
+        Grow-Delay 18;
     }
 
     $trunkH = [Math]::Max(4, [int]($script:h * 0.16));
     $curY   = ($archY - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 4 0;
         $curY--;
         Render-Frame ($rootH + $s);
-        Start-Sleep -Milliseconds 18;
+        Grow-Delay 18;
     }
 
     $pads = @(
@@ -1519,11 +1946,11 @@ function Grow-Mangrove {
         @{ DX = 0;   DY = -4; RX = 9; RY = 3 }
     );
     for ($i = 0; ($i -lt $pads.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $pd = $pads[$i];
         Draw-LeafCluster ($cx + $pd.DX) ($curY + $pd.DY) $pd.RX $pd.RY $false $cMain $cDark $cHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 25;
+        Grow-Delay 25;
     }
 
     for ($f = 0; ($f -lt 8); $f++) {
@@ -1552,12 +1979,12 @@ function Grow-Wisteria {
     $trunkH = [Math]::Max(6, [int]($script:h * 0.32));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $sw = if (($s -band 1) -eq 0) { 1 } else { 0 };
         Draw-TrunkSegment ($cx + $sw) $curY 4 $sw;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $crownW = [Math]::Min(25, [int]($script:w / 3));
@@ -1618,7 +2045,7 @@ function Grow-Cypress {
     );
 
     for ($tIdx = 0; ($tIdx -lt $trees.Count); $tIdx++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $tr = $trees[$tIdx];
         $tx = ($cx + $tr.DX);
         Set-BaseText ($tx - 1) $by $sPipe3 $barkDark;
@@ -1627,7 +2054,7 @@ function Grow-Cypress {
         $folStart = ($by - 2);
         $folH     = ($tr.H - 2);
         for ($step = 0; ($step -le $folH); $step++) {
-            if ([Console]::KeyAvailable) { return; }
+            if (Test-Abort) { return; }
             $y = ($folStart - $step);
             if ($y -le 2) { break; }
             $prog = ($step / [double][Math]::Max(1, $folH));
@@ -1642,7 +2069,7 @@ function Grow-Cypress {
             }
             if ($tIdx -eq 1) {
                 Render-Frame $step;
-                Start-Sleep -Milliseconds 14;
+                Grow-Delay 14;
             }
         }
     }
@@ -1673,7 +2100,7 @@ function Grow-Birch {
     );
 
     for ($t = 0; ($t -lt 3); $t++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $bx = ($cx + $offsets[$t]);
         $th = $heights[$t];
         $curX = $bx;
@@ -1684,7 +2111,7 @@ function Grow-Birch {
             Set-BaseCell $curX       $y $cPipe $birchWhite;
             Set-BaseCell ($curX + 1) $y $cPipe $birchGray;
             if (($s -band 2) -eq 1) { Set-BaseCell $curX $y '=' $birchMark; }
-            if ($t -eq 1) { Render-Frame $s; Start-Sleep -Milliseconds 14; }
+            if ($t -eq 1) { Render-Frame $s; Grow-Delay 14; }
         }
         $topY = [Math]::Max(4, ($by - $th));
         Draw-LeafCluster ($curX - 3) ($topY + 1) 5 2 $false $cMain $cDark $cHi;
@@ -1717,11 +2144,11 @@ function Grow-Banyan {
     $trunkH = [Math]::Max(7, [int]($script:h * 0.34));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 5 0;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 16;
+        Grow-Delay 16;
     }
 
     # Wide horizontal boughs
@@ -1744,11 +2171,11 @@ function Grow-Banyan {
         @{ DX = 0;   DY = -5; RX = 10; RY = 3 }
     );
     for ($i = 0; ($i -lt $pads.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $pd = $pads[$i];
         Draw-LeafCluster ($cx + $pd.DX) ($curY + $pd.DY) $pd.RX $pd.RY $false $cMain $cDark $cHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 25;
+        Grow-Delay 25;
     }
 }
 
@@ -1771,13 +2198,13 @@ function Grow-Jacaranda {
     $curX   = $cx;
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $stepX = if (($s -band 1) -eq 0) { 1 } else { 0 };
         $curX += $stepX;
         Draw-TrunkSegment $curX $curY 4 $stepX;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $umbrella = @(
@@ -1788,11 +2215,11 @@ function Grow-Jacaranda {
         @{ DX = 0;   DY = -4; RX = 9; RY = 3 }
     );
     for ($i = 0; ($i -lt $umbrella.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $u = $umbrella[$i];
         Draw-LeafCluster ($curX + $u.DX) ($curY + $u.DY) $u.RX $u.RY $false $wistMain $wistDark $wistHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 25;
+        Grow-Delay 25;
     }
 
     for ($p = 0; ($p -lt 12); $p++) {
@@ -1816,11 +2243,11 @@ function Grow-Joshua {
     $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 3 0;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     # Angular forked limbs with spiky yucca rosettes
@@ -1832,7 +2259,7 @@ function Grow-Joshua {
     );
 
     for ($l = 0; ($l -lt $limbs.Count); $l++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $pts = $limbs[$l].Points;
         $lx = $cx; $ly = $curY;
         for ($p = 0; ($p -lt $pts.Count); $p++) {
@@ -1840,7 +2267,7 @@ function Grow-Joshua {
             $ly = ($curY + $pts[$p][1]);
             Set-BaseText ($lx - 1) $ly "||" $wood;
             Render-Frame ($trunkH + $p);
-            Start-Sleep -Milliseconds 14;
+            Grow-Delay 14;
         }
         # Spiky yucca rosette
         Set-BaseText ($lx - 2) ($ly - 1) ($cBack + $cSlash + $cPipe + $cSlash + $cBack) $grass;
@@ -1862,17 +2289,17 @@ function Grow-DragonBlood {
     $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-CustomTrunk $cx $curY 4 0 $redWoodDk $redWood $redWoodHi;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 16;
+        Grow-Delay 16;
     }
 
     # Symmetrical bifurcating umbrella branches
     $spreadW = [Math]::Min(18, [int]($script:w / 4));
     for ($step = 1; ($step -le 5); $step++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $y = ($curY - $step);
         $span = [int](($step / 5.0) * $spreadW);
         Set-BaseCell ($cx - $span) $y $cBack  $redWoodHi;
@@ -1883,7 +2310,7 @@ function Grow-DragonBlood {
             Set-BaseCell ($cx + $mid) $y $cBack  $redWood;
         }
         Render-Frame ($trunkH + $step);
-        Start-Sleep -Milliseconds 18;
+        Grow-Delay 18;
     }
 
     # Dense flat-bottomed dome mushroom cap
@@ -1911,11 +2338,11 @@ function Grow-Ginkgo {
     $trunkH = [Math]::Max(6, [int]($script:h * 0.30));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 4 0;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $clusters = @(
@@ -1926,11 +2353,11 @@ function Grow-Ginkgo {
         @{ DX = 0;   DY = -7; RX = 6; RY = 3 }
     );
     for ($i = 0; ($i -lt $clusters.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $cl = $clusters[$i];
         Draw-LeafCluster ($cx + $cl.DX) ($curY + $cl.DY) $cl.RX $cl.RY $false $ginkgoMain $ginkgoDark $ginkgoHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 22;
+        Grow-Delay 22;
     }
 
     for ($p = 0; ($p -lt 10); $p++) {
@@ -1960,13 +2387,13 @@ function Grow-Olive {
     $curX   = $cx;
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $stepX = if (($s -band 1) -eq 0) { 1 } else { -1 };
         $curX += $stepX;
         Draw-CustomTrunk $curX $curY 4 $stepX $oliveBarkD $oliveBark $birchGray;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 16;
+        Grow-Delay 16;
     }
 
     $pads = @(
@@ -1977,11 +2404,11 @@ function Grow-Olive {
         @{ DX = 0;   DY = -4; RX = 7; RY = 2 }
     );
     for ($i = 0; ($i -lt $pads.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $pd = $pads[$i];
         Draw-LeafCluster ($curX + $pd.DX) ($curY + $pd.DY) $pd.RX $pd.RY $false $oliveLeaf $oliveLeafD $oliveLeafH;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 22;
+        Grow-Delay 22;
     }
 }
 
@@ -1999,13 +2426,13 @@ function Grow-Eucalyptus {
     $curX   = $cx;
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $stepX = if (($s -band 2) -eq 0) { 1 } else { 0 };
         $curX += $stepX;
         Draw-CustomTrunk $curX $curY 3 $stepX $birchGray $woodHi $birchWhite;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $clouds = @(
@@ -2015,11 +2442,11 @@ function Grow-Eucalyptus {
         @{ DX = 4;  DY = -4; RX = 6; RY = 2 }
     );
     for ($i = 0; ($i -lt $clouds.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $cl = $clouds[$i];
         Draw-LeafCluster ($curX + $cl.DX) ($curY + $cl.DY) $cl.RX $cl.RY $false $eucMain $eucDark $eucHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 22;
+        Grow-Delay 22;
     }
 }
 
@@ -2039,10 +2466,10 @@ function Grow-Cedar {
     $trunkH = [Math]::Max(13, [int]($script:h * 0.68));
     $topY   = [Math]::Max(3, ($by - $trunkH));
     for ($y = $by; ($y -ge $topY); $y--) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $y 3 0;
         Render-Frame ($by - $y);
-        Start-Sleep -Milliseconds 14;
+        Grow-Delay 14;
     }
 
     # Wide horizontal Cedar of Lebanon tiers
@@ -2053,11 +2480,11 @@ function Grow-Cedar {
         @{ DY = 9;  RX = 8;  RY = 1 }
     );
     for ($i = 0; ($i -lt $tiers.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $tr = $tiers[$i];
         Draw-LeafCluster $cx ($topY + 9 - $tr.DY) $tr.RX $tr.RY $true $cMain $cDark $cHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 28;
+        Grow-Delay 28;
     }
 }
 
@@ -2078,11 +2505,11 @@ function Grow-Sycamore {
     $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-CustomTrunk $cx $curY 4 0 $bark $birchGray $birchWhite;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $lobes = @(
@@ -2093,11 +2520,11 @@ function Grow-Sycamore {
         @{ DX = 0;   DY = -5; RX = 8; RY = 3 }
     );
     for ($i = 0; ($i -lt $lobes.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $lb = $lobes[$i];
         Draw-LeafCluster ($cx + $lb.DX) ($curY + $lb.DY) $lb.RX $lb.RY $false $cMain $cDark $cHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 22;
+        Grow-Delay 22;
     }
 }
 
@@ -2113,13 +2540,13 @@ function Grow-Banana {
     $stemH = [Math]::Max(8, [int]($script:h * 0.42));
     $curY  = ($by - 1);
     for ($s = 0; ($s -lt $stemH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Set-BaseCell ($cx - 1) $curY '('   $grassDark;
         Set-BaseCell $cx       $curY $cPipe $grass;
         Set-BaseCell ($cx + 1) $curY ')'   $grassDark;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     # Hanging bunch of yellow bananas
@@ -2130,7 +2557,7 @@ function Grow-Banana {
     $angles = @(-2.75, -2.25, -1.75, -1.35, -0.85, -0.35);
     $len    = [Math]::Min(14, [int]($script:w / 4));
     for ($aIdx = 0; ($aIdx -lt $angles.Count); $aIdx++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $ang = $angles[$aIdx];
         $fx = [double]$cx; $fy = [double]$curY;
         $vx = ([Math]::Cos($ang) * 1.25); $vy = ([Math]::Sin($ang) * 0.82);
@@ -2140,7 +2567,7 @@ function Grow-Banana {
             Set-BaseCell $ix $iy '=' $grass;
             Set-BaseCell $ix ($iy + 1) '#' $grassDark;
             Render-Frame $d;
-            Start-Sleep -Milliseconds 8;
+            Grow-Delay 8;
         }
     }
 }
@@ -2157,11 +2584,11 @@ function Grow-Dogwood {
     $trunkH = [Math]::Max(5, [int]($script:h * 0.24));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 3 0;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     # Horizontal tiers of white & pink star blossoms
@@ -2173,11 +2600,11 @@ function Grow-Dogwood {
         @{ DX = 0;   DY = -5; RX = 6; RY = 2 }
     );
     for ($i = 0; ($i -lt $tiers.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $tr = $tiers[$i];
         Draw-LeafCluster ($cx + $tr.DX) ($curY + $tr.DY) $tr.RX $tr.RY $true $birchWhite $sakuraMain $sakuraHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 22;
+        Grow-Delay 22;
     }
 }
 
@@ -2199,7 +2626,7 @@ function Grow-Aspen {
     );
 
     for ($t = 0; ($t -lt 4); $t++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $ax = ($cx + $offsets[$t]);
         $th = $heights[$t];
         for ($s = 0; ($s -lt $th); $s++) {
@@ -2211,7 +2638,7 @@ function Grow-Aspen {
         $topY = [Math]::Max(4, ($by - $th));
         Draw-LeafCluster $ax $topY 4 4 $false $ginkgoMain $ginkgoDark $ginkgoHi;
         Render-Frame $t;
-        Start-Sleep -Milliseconds 25;
+        Grow-Delay 25;
     }
 
     for ($p = 0; ($p -lt 10); $p++) {
@@ -2251,7 +2678,7 @@ function Grow-Spruce {
     $maxHalfW   = [Math]::Min(14, [int]($script:w / 4));
 
     for ($step = 0; ($step -le $boughH); $step++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $y     = ($boughStart - $step);
         $prog  = ($step / [double]$boughH);
         $halfW = [Math]::Max(1, [int]((1.0 - $prog) * $maxHalfW));
@@ -2262,7 +2689,7 @@ function Grow-Spruce {
             Set-BaseCell ($cx + $dx) $y $ch $col;
         }
         Render-Frame $step;
-        Start-Sleep -Milliseconds 16;
+        Grow-Delay 16;
     }
     Set-BaseCell $cx ($topY - 1) '*' $snowCol;
 
@@ -2290,10 +2717,10 @@ function Grow-MonkeyPuzzle {
     $treeH = [Math]::Max(14, [int]($script:h * 0.74));
     $topY  = [Math]::Max(3, ($by - $treeH));
     for ($y = $by; ($y -ge $topY); $y--) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $y 3 0;
         Render-Frame ($by - $y);
-        Start-Sleep -Milliseconds 14;
+        Grow-Delay 14;
     }
 
     # Upswept prehistoric reptile-like branches
@@ -2304,7 +2731,7 @@ function Grow-MonkeyPuzzle {
         @{ DY = 0; Span = 5  }
     );
     for ($wIdx = 0; ($wIdx -lt $whorls.Count); $wIdx++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $wh = $whorls[$wIdx];
         $wy = ($topY + $wh.DY);
         for ($dx = 2; ($dx -le $wh.Span); $dx++) {
@@ -2315,7 +2742,7 @@ function Grow-MonkeyPuzzle {
             Set-BaseCell ($cx + $dx) ($wy - $lift - 1) '^' $cHi;
         }
         Render-Frame $wIdx;
-        Start-Sleep -Milliseconds 25;
+        Grow-Delay 25;
     }
     Draw-LeafCluster $cx ($topY - 1) 4 2 $false $cHi $cMain $cDark;
 }
@@ -2332,11 +2759,11 @@ function Grow-Almond {
     $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 4 0;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     # Clouds of white & blush-pink spring almond blossoms
@@ -2348,11 +2775,11 @@ function Grow-Almond {
         @{ DX = 0;   DY = -5; RX = 7; RY = 3 }
     );
     for ($i = 0; ($i -lt $puffs.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $pf = $puffs[$i];
         Draw-LeafCluster ($cx + $pf.DX) ($curY + $pf.DY) $pf.RX $pf.RY $false $birchWhite $sakuraMain $sakuraHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 22;
+        Grow-Delay 22;
     }
 
     for ($p = 0; ($p -lt 10); $p++) {
@@ -2382,11 +2809,11 @@ function Grow-Fig {
     $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
     $curY   = ($by - 2);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 5 0;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $pads = @(
@@ -2397,11 +2824,11 @@ function Grow-Fig {
         @{ DX = 0;   DY = -5; RX = 9; RY = 3 }
     );
     for ($i = 0; ($i -lt $pads.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $pd = $pads[$i];
         Draw-LeafCluster ($cx + $pd.DX) ($curY + $pd.DY) $pd.RX $pd.RY $false $cMain $cDark $cHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 22;
+        Grow-Delay 22;
     }
 
     # Hanging purple figs
@@ -2428,11 +2855,11 @@ function Grow-Mahogany {
     $trunkH = [Math]::Max(9, [int]($script:h * 0.42));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-CustomTrunk $cx $curY 4 0 $redWoodDk $redWood $redWoodHi;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     $pads = @(
@@ -2443,11 +2870,11 @@ function Grow-Mahogany {
         @{ DX = 0;   DY = -4; RX = 9; RY = 3 }
     );
     for ($i = 0; ($i -lt $pads.Count); $i++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $pd = $pads[$i];
         Draw-LeafCluster ($cx + $pd.DX) ($curY + $pd.DY) $pd.RX $pd.RY $false $cMain $cDark $cHi;
         Render-Frame $i;
-        Start-Sleep -Milliseconds 22;
+        Grow-Delay 22;
     }
 }
 
@@ -2463,11 +2890,11 @@ function Grow-Acacia {
     $trunkH = [Math]::Max(7, [int]($script:h * 0.34));
     $curY   = ($by - 1);
     for ($s = 0; ($s -lt $trunkH); $s++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         Draw-TrunkSegment $cx $curY 3 0;
         $curY--;
         Render-Frame $s;
-        Start-Sleep -Milliseconds 15;
+        Grow-Delay 15;
     }
 
     # Wide V-shaped branches
@@ -2508,7 +2935,7 @@ function Grow-Poplar {
     $folStart = ($by - $trunkH);
     $folH     = [Math]::Max(11, ($folStart - $topY));
     for ($step = 0; ($step -le $folH); $step++) {
-        if ([Console]::KeyAvailable) { return; }
+        if (Test-Abort) { return; }
         $y    = ($folStart - $step);
         $prog = ($step / [double]$folH);
         $hw   = if ($prog -lt 0.2) { 3 } elseif ($prog -lt 0.7) { 4 } elseif ($prog -lt 0.9) { 2 } else { 1 };
@@ -2518,7 +2945,7 @@ function Grow-Poplar {
             Set-BaseCell ($cx + $dx) $y $ch $col;
         }
         Render-Frame $step;
-        Start-Sleep -Milliseconds 14;
+        Grow-Delay 14;
     }
     Set-BaseCell $cx ($topY - 1) '^' $cHi;
 }
@@ -2526,71 +2953,92 @@ function Grow-Poplar {
 function Grow-Current {
     Init-Canvas;
     Build-Sky;
-    switch ($typeOrder[$typeIdx]) {
-        "oak"          { Grow-Oak $false; }
-        "bonsai"       { Grow-Oak $true; }
-        "pine"         { Grow-Pine; }
-        "palm"         { Grow-Palm; }
-        "willow"       { Grow-Willow; }
-        "desert"       { Grow-Desert; }
-        "bamboo"       { Grow-Bamboo; }
-        "baobab"       { Grow-Baobab; }
-        "maple"        { Grow-Maple; }
-        "crystal"      { Grow-Crystal; }
-        "cherry"       { Grow-Cherry; }
-        "redwood"      { Grow-Redwood; }
-        "mangrove"     { Grow-Mangrove; }
-        "wisteria"     { Grow-Wisteria; }
-        "cypress"      { Grow-Cypress; }
-        "birch"        { Grow-Birch; }
-        "banyan"       { Grow-Banyan; }
-        "jacaranda"    { Grow-Jacaranda; }
-        "joshua"       { Grow-Joshua; }
-        "dragonblood"  { Grow-DragonBlood; }
-        "ginkgo"       { Grow-Ginkgo; }
-        "olive"        { Grow-Olive; }
-        "eucalyptus"   { Grow-Eucalyptus; }
-        "cedar"        { Grow-Cedar; }
-        "sycamore"     { Grow-Sycamore; }
-        "banana"       { Grow-Banana; }
-        "dogwood"      { Grow-Dogwood; }
-        "aspen"        { Grow-Aspen; }
-        "spruce"       { Grow-Spruce; }
-        "monkeypuzzle" { Grow-MonkeyPuzzle; }
-        "almond"       { Grow-Almond; }
-        "fig"          { Grow-Fig; }
-        "mahogany"     { Grow-Mahogany; }
-        "acacia"       { Grow-Acacia; }
-        "poplar"       { Grow-Poplar; }
+    $script:instantNow  = $script:instantOnce;
+    $script:instantOnce = $false;
+    $script:growing     = $true;
+    try {
+        switch ($typeOrder[$typeIdx]) {
+            "oak"          { Grow-Oak $false; }
+            "bonsai"       { Grow-Oak $true; }
+            "pine"         { Grow-Pine; }
+            "palm"         { Grow-Palm; }
+            "willow"       { Grow-Willow; }
+            "desert"       { Grow-Desert; }
+            "bamboo"       { Grow-Bamboo; }
+            "baobab"       { Grow-Baobab; }
+            "maple"        { Grow-Maple; }
+            "crystal"      { Grow-Crystal; }
+            "cherry"       { Grow-Cherry; }
+            "redwood"      { Grow-Redwood; }
+            "mangrove"     { Grow-Mangrove; }
+            "wisteria"     { Grow-Wisteria; }
+            "cypress"      { Grow-Cypress; }
+            "birch"        { Grow-Birch; }
+            "banyan"       { Grow-Banyan; }
+            "jacaranda"    { Grow-Jacaranda; }
+            "joshua"       { Grow-Joshua; }
+            "dragonblood"  { Grow-DragonBlood; }
+            "ginkgo"       { Grow-Ginkgo; }
+            "olive"        { Grow-Olive; }
+            "eucalyptus"   { Grow-Eucalyptus; }
+            "cedar"        { Grow-Cedar; }
+            "sycamore"     { Grow-Sycamore; }
+            "banana"       { Grow-Banana; }
+            "dogwood"      { Grow-Dogwood; }
+            "aspen"        { Grow-Aspen; }
+            "spruce"       { Grow-Spruce; }
+            "monkeypuzzle" { Grow-MonkeyPuzzle; }
+            "almond"       { Grow-Almond; }
+            "fig"          { Grow-Fig; }
+            "mahogany"     { Grow-Mahogany; }
+            "acacia"       { Grow-Acacia; }
+            "poplar"       { Grow-Poplar; }
+        }
+    } finally {
+        $script:growing = $false;
+        $script:instantNow = $false;
     }
 }
 
 [Console]::Write("$esc[?25l");
 try {
-    Grow-Current;
     $tick = 0;
-    $loopWait = 0;
-    while ($true) {
-        if ([Console]::KeyAvailable) {
-            $k = [Console]::ReadKey($true);
-            if (($k.Key -eq 'Q') -or ($k.Key -eq 'Escape')) { break; }
-            if ($k.Key -eq 'R') { Grow-Current; $loopWait = 0; }
-            if ($k.Key -eq 'T') { $typeIdx    = Next-Idx $typeIdx  $typeOrder.Count; Grow-Current; $loopWait = 0; }
-            if ($k.Key -eq 'P') { $typeIdx    = Prev-Idx $typeIdx  $typeOrder.Count; Grow-Current; $loopWait = 0; }
-            if ($k.Key -eq 'C') { $colorIdx   = Next-Idx $colorIdx $leafOrder.Count; Grow-Current; $loopWait = 0; }
-            if ($k.Key -eq 'D') { $isNight    = -not $isNight;    Grow-Current; $loopWait = 0; }
-            if ($k.Key -eq 'W') { $windActive = -not $windActive; }
-            if ($k.Key -eq 'H') { $showHud    = -not $showHud; }
-            if ($k.Key -eq 'L') { $autoLoop   = -not $autoLoop;   $loopWait = 0; }
+    $quit = $false;
+    while (-not $quit) {
+        $script:pending = "";
+        Grow-Current;
+        $script:loopDeadline = ($script:clk.ElapsedMilliseconds + 30000);
+        if ($script:pending -eq "quit") { break; }
+        if ($script:pending -eq "regrow") { continue; }
+
+        $regrow = $false;
+        while (-not $regrow) {
+            while ([Console]::KeyAvailable) {
+                $k = [Console]::ReadKey($true);
+                $act = Process-Key $k;
+                if ($act -eq "quit")   { $quit = $true; $regrow = $true; break; }
+                if ($act -eq "regrow") { $regrow = $true; break; }
+            }
+            if ($regrow) { break; }
+
+            # window resized: regrow instantly at the new size
+            $nw = [Math]::Max(52, [int]$Host.UI.RawUI.WindowSize.Width);
+            $nh = [Math]::Max(22, [int]$Host.UI.RawUI.WindowSize.Height);
+            if (($nw -ne $script:w) -or ($nh -ne $script:h)) { $script:instantOnce = $true; break; }
+
+            # slideshow mode
+            if ($autoLoop -and ($script:clk.ElapsedMilliseconds -ge $script:loopDeadline)) {
+                $old = $typeIdx;
+                while ($typeIdx -eq $old) { $typeIdx = $rng.Next(0, $typeOrder.Count); }
+                if ($rng.NextDouble() -lt 0.5) { $colorIdx = $rng.Next(0, $leafOrder.Count); }
+                break;
+            }
+
+            $tick++;
+            Render-Frame $tick;
+            Start-Sleep -Milliseconds 70;
         }
-        $tick++;
-        Render-Frame $tick;
-        if ($autoLoop) {
-            $loopWait++;
-            if ($loopWait -ge 70) { Grow-Current; $loopWait = 0; }
-        }
-        Start-Sleep -Milliseconds 95;
     }
 } finally {
-    [Console]::Write("$esc[2J$esc[H$esc[?25h");
+    [Console]::Write("$esc[0m$esc[2J$esc[H$esc[?25h");
 }
