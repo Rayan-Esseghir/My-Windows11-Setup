@@ -517,6 +517,59 @@ A keyboard-navigable menu that lists every `.ps1` utility and game in your `Scri
 | `R` | Refresh the script list |
 | `Q` / `Esc` | Quit |
 
+### `garden.ps1`: animated terminal garden
+
+Grows **61 plants** in your terminal under a changing sky, with weather, wind and wildlife. Plants are split into four groups, and trees can be decorated.
+
+| Group | Plants |
+| :--- | :--- |
+| **Trees** (33) | Oak, bonsai, pine, palm, willow, cherry, redwood, maple, baobab, crystal and more |
+| **Fruit** (8) | Apple, orange, pear, plum, lemon, peach, almond, fig |
+| **House plants** (10) | Potted monstera, snake plant, pothos, aloe, jade and more, scaled to your window |
+| **Flowers** (10) | Daffodil, iris, daisy, marigold, petunia, zinnia, hydrangea, peony, violet, orchid |
+
+| Key | Action |
+| :--- | :--- |
+| `I` / `F1` | Show all shortcuts |
+| `M` | Plant menu (arrows move, `Tab` or `1`–`4` switches group, `Enter` grows, `Esc` goes back) |
+| `1` – `4` | Jump to Trees / Fruit / House plants / Flowers |
+| `T` / `P` or `→` / `←` | Next / previous plant in the group |
+| `X` | Random plant from any group |
+| `R` | Regrow |
+| `N` | Choose decorations (trees and fruit trees) |
+| `A` / `Z` | Add all / remove all decorations |
+| `C` | Cycle leaf color |
+| `D` | Time of day: auto, day, night |
+| `E` | Weather: clear, rain, snow, storm |
+| `W` | Wind strength |
+| `G` | Growth speed |
+| `F` | Amount of ground flowers and wildlife |
+| `L` | Loop: a slideshow with a random plant about every 30 seconds |
+| `K` | Background on / off |
+| `H` | Hide / show the bottom bar |
+| `Q` / `Esc` | Quit |
+
+**Decorations** depend on the tree: a swing, tree house, lanterns, festive lights, hammock, boat, tent, campfire, owl, panda and more. Your choices last until you close the script, and some only appear when the window has room for them.
+
+**Start options:**
+
+```powershell
+& "$HOME\Scripts\garden.ps1" -Type cherry -Color sakura
+& "$HOME\Scripts\garden.ps1" -Category flowers -Time night -Weather snow
+& "$HOME\Scripts\garden.ps1" -Loop -NoHud          # screensaver style
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Type` | `oak`, or any plant name (quote names with spaces, e.g. `"snake plant"`) |
+| `-Category` | `trees`, `fruit`, `house`, `flowers` (ignored if `-Type` is given) |
+| `-Color` | `green`, `sakura`, `autumn`, `lavender`, `teal`, `citrus`, `golden` |
+| `-Time` | `auto`, `day`, `night` (`-Night` also works) |
+| `-Weather` | `clear`, `rain`, `snow`, `storm` |
+| `-GrowSpeed` | `1`; from `0` (instant) to `4` |
+| `-Flora` | `5`; from `0` (none) to `10` (jungle) |
+| `-Loop`, `-NoBackground`, `-NoHud` | Off unless added |
+
 ### `snake.ps1`: multi-mode arcade Snake
 
 A framed start menu, 6 game modes, 3 speed presets, live theme switching, power-ups and per-mode high scores (saved in `.snake_hs.json`).
