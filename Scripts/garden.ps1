@@ -9,6 +9,8 @@
     [string]$Weather = "clear",
     [ValidateRange(0, 4)]
     [double]$GrowSpeed = 1.0,         # 0 = instant, 2 = twice as fast, 0.5 = half speed
+    [ValidateRange(0, 10)]
+    [int]$Flora = 5,                  # flowers, plants and pond life: 0 = none, 10 = jungle
     [switch]$Night,
     [switch]$Loop,                    # slideshow: grows a different random tree every ~30s
     [switch]$NoBackground,            # skip the sky/ground background colors
@@ -140,6 +142,34 @@ $shootCol   = "$esc[38;2;255;250;225m";
 $boltCore   = "$esc[38;2;255;250;225m";
 $boltGlow   = "$esc[38;2;180;190;254m";
 $hudHi      = "$esc[38;2;166;173;200m";
+$flowerPink = "$esc[38;2;245;194;231m";
+$flowerOrg  = "$esc[38;2;250;179;135m";
+$flowerWhite= "$esc[38;2;240;244;255m";
+$flowerBlue = "$esc[38;2;137;180;250m";
+$flowerMag  = "$esc[38;2;220;110;210m";
+$flowerNight= "$esc[38;2;98;106;146m";
+$lavCol     = "$esc[38;2;190;150;245m";
+$lavLight   = "$esc[38;2;225;200;255m";
+$sunflY     = "$esc[38;2;252;205;70m";
+$sunflC     = "$esc[38;2;140;92;52m";
+$fernCol    = "$esc[38;2;120;210;140m";
+$fernDark   = "$esc[38;2;78;158;108m";
+$reedCol    = "$esc[38;2;132;200;120m";
+$cattailCol = "$esc[38;2;160;104;70m";
+$padCol     = "$esc[38;2;100;205;130m";
+$padDark    = "$esc[38;2;62;150;96m";
+$waterNight = "$esc[38;2;62;92;156m";
+$shroomCap  = "$esc[38;2;238;92;104m";
+$shroomStem = "$esc[38;2;236;226;210m";
+$cactusCol  = "$esc[38;2;120;205;140m";
+$cactusDark = "$esc[38;2;80;156;104m";
+$agaveCol   = "$esc[38;2;130;196;184m";
+$dryCol     = "$esc[38;2;176;142;92m";
+$sandyTypes = @("desert", "baobab", "joshua", "dragonblood", "eucalyptus", "acacia", "palm");
+$floraLevels = @(0, 2, 5, 8, 10);
+$bloomCols  = @($flowerRed, $flowerYel, $flowerPur, $flowerPink, $flowerOrg, $flowerWhite, $flowerBlue, $flowerMag);
+$grassKinds = @("bloom", "bloom", "bloom", "bloom", "tulip", "tulip", "poppy", "bluebell", "lavender", "sunflower", "rose", "fern", "fern", "mushroom", "tallgrass", "tallgrass", "tallgrass");
+$sandKinds  = @("cactus", "cactus", "agave", "agave", "shrub", "shrub", "desertflower", "desertflower", "stones");
 
 $script:clk        = [System.Diagnostics.Stopwatch]::StartNew();
 $script:cycleMs    = 240000;
@@ -147,6 +177,12 @@ $script:timeMode   = if ($Night) { 2 } else { [Array]::IndexOf(@("auto", "day", 
 $script:weatherIdx = [Array]::IndexOf(@("clear", "rain", "snow", "storm"), $Weather);
 $script:overcast   = if (($Weather -eq "rain") -or ($Weather -eq "storm")) { 0.62 } elseif ($Weather -eq "snow") { 0.40 } else { 0.0 };
 $script:flash      = 0;
+$script:floraLevel = $Flora;
+$script:snowCover  = 0.0;
+$script:hudBg      = "";
+$script:ponds      = New-Object -TypeName 'System.Collections.Generic.List[object]';
+$script:bugs       = New-Object -TypeName 'System.Collections.Generic.List[object]';
+$script:occ        = New-Object -TypeName 'System.Collections.Generic.HashSet[int]';
 $script:bolt       = $null;
 $script:windLevel  = 1;
 $script:windMul    = @(0.0, 1.0, 1.8, 3.0);
@@ -311,6 +347,9 @@ function Init-Canvas {
     $script:particles.Clear();
     $script:vines.Clear();
     $script:flowers.Clear();
+    $script:ponds.Clear();
+    $script:bugs.Clear();
+    $script:occ.Clear();
     $script:clouds.Clear();
     $script:stars.Clear();
     $script:birds.Clear();
@@ -494,12 +533,27 @@ function Render-Frame([int]$tick) {
         $gv = $grayTop + (8 * ($j % 3));
         $sky[$j] = (($sky[$j] * (1.0 - $ov)) + ($gv * $ov)) + (95.0 * $flashK);
     }
-    $groundStart = ($h - 3);
+    # the sky gradient now runs all the way down to the grass line (the row the plants stand on);
+    # only the grass row and the HUD row below it get a ground colour
+    $groundStart = ($h - 2);
+    $gSandy = ($sandyTypes -contains $typeOrder[$typeIdx]);
+    $snowTarget = if ($wx -eq 2) { 1.0 } else { 0.0 };
+    $script:snowCover += (($snowTarget - $script:snowCover) * 0.01);
+    $snowK = $script:snowCover;
+    $gd = 1.0 - (0.65 * $nightness);
+    if ($gSandy) { $grdR = 108; $grdG = 90; $grdB = 58; $soiR = 74; $soiG = 60; $soiB = 40; }
+    else         { $grdR = 36;  $grdG = 68; $grdB = 42; $soiR = 42; $soiG = 34; $soiB = 30; }
+    $grdR = (($grdR * (1.0 - $snowK)) + (205 * $snowK));
+    $grdG = (($grdG * (1.0 - $snowK)) + (212 * $snowK));
+    $grdB = (($grdB * (1.0 - $snowK)) + (226 * $snowK));
+    $soiR = (($soiR * (1.0 - $snowK)) + (170 * $snowK));
+    $soiG = (($soiG * (1.0 - $snowK)) + (178 * $snowK));
+    $soiB = (($soiB * (1.0 - $snowK)) + (194 * $snowK));
+    $script:hudBg = if ($script:bgOn) { Bg-Esc (($soiR * $gd) + (70 * $flashK)) (($soiG * $gd) + (70 * $flashK)) (($soiB * $gd) + (70 * $flashK)) } else { "" };
     for ($r = 0; ($r -lt ($h - 1)); $r++) {
         if (-not $script:bgOn) { $new = ""; }
         elseif ($r -ge $groundStart) {
-            $gd = 1.0 - (0.7 * $nightness);
-            $new = Bg-Esc ((40 * $gd) + (70 * $flashK)) ((36 * $gd) + (70 * $flashK)) ((32 * $gd) + (70 * $flashK));
+            $new = Bg-Esc (($grdR * $gd) + (70 * $flashK)) (($grdG * $gd) + (70 * $flashK)) (($grdB * $gd) + (70 * $flashK));
         } else {
             $f = ($r / [double][Math]::Max(1, ($groundStart - 1)));
             $new = Bg-Esc ($sky[0] + (($sky[3] - $sky[0]) * $f)) ($sky[1] + (($sky[4] - $sky[1]) * $f)) ($sky[2] + (($sky[5] - $sky[2]) * $f));
@@ -645,8 +699,46 @@ function Render-Frame([int]$tick) {
     for ($f = 0; ($f -lt $script:flowers.Count); $f++) {
         $fl = $script:flowers[$f];
         $sway = if ($windActive -and ((($tick + $fl.Phase) -band 7) -ge 4)) { 1 } else { 0 };
-        Set-AnimCell ($fl.X + $sway) $fl.Y $fl.Top $fl.Col;
+        $fcol = if ($nightness -gt 0.6) { $flowerNight } else { $fl.Col };
+        Set-AnimCell ($fl.X + $sway) $fl.Y $fl.Top $fcol;
         Set-AnimCell $fl.X ($fl.Y + 1) $cPipe $grassDark;
+    }
+
+    # ----- ponds: shimmering water -----
+    for ($pn = 0; ($pn -lt $script:ponds.Count); $pn++) {
+        $pd = $script:ponds[$pn];
+        for ($px = $pd.X0; ($px -le $pd.X1); $px++) {
+            if ((Get-BaseCh $px $pd.Y) -eq '~') {
+                $wk = (($px + $tick) -band 7);
+                $wch = if ($wk -lt 2) { '-' } else { '~' };
+                $wcol = if ($nightness -gt 0.6) { $waterNight } elseif ($wk -eq 0) { $waterHi } else { $water };
+                Set-AnimCell $px $pd.Y $wch $wcol;
+            }
+        }
+    }
+
+    # ----- butterflies and bees over the flower beds (daytime, dry weather) -----
+    if (($nightness -lt 0.5) -and ($wx -ne 1) -and ($wx -ne 3) -and ($script:bugs.Count -gt 0)) {
+        $gy = ($h - 3);
+        for ($bn = 0; ($bn -lt $script:bugs.Count); $bn++) {
+            $bug = $script:bugs[$bn];
+            if ($rng.NextDouble() -lt 0.22) {
+                $bug.VX = (($rng.NextDouble() - 0.5) * 1.4);
+                $bug.VY = (($rng.NextDouble() - 0.5) * 0.7);
+            }
+            $bug.X += $bug.VX;
+            $bug.Y += $bug.VY;
+            if ($bug.X -lt 2)        { $bug.X = 2;        $bug.VX = [Math]::Abs($bug.VX); }
+            if ($bug.X -gt ($w - 3)) { $bug.X = ($w - 3); $bug.VX = (-[Math]::Abs($bug.VX)); }
+            if ($bug.Y -lt ($gy - 9)) { $bug.Y = ($gy - 9); $bug.VY = [Math]::Abs($bug.VY); }
+            if ($bug.Y -gt ($gy - 1)) { $bug.Y = ($gy - 1); $bug.VY = (-[Math]::Abs($bug.VY)); }
+            $bx = [int][Math]::Round($bug.X);
+            $bgy = [int][Math]::Round($bug.Y);
+            if ((Get-BaseCh $bx $bgy) -eq ' ') {
+                $bch = if ($bug.Kind -eq 1) { '.' } elseif ((($tick + $bug.Ph) -band 1) -eq 0) { 'w' } else { 'v' };
+                Set-AnimCell $bx $bgy $bch $bug.Col;
+            }
+        }
     }
 
     if ($script:vines.Count -gt 0) {
@@ -785,13 +877,13 @@ function Render-Frame([int]$tick) {
         $gName = if ($script:growScale -le 0) { "instant" } else { "$($script:growScale)x" };
         $wName2 = @("off", "light", "breeze", "gale")[$script:windLevel];
         $loopTag = if ($autoLoop) { " | loop" } else { "" };
-        $info = " [$tName $($typeIdx + 1)/$($typeOrder.Count)] $($leafOrder[$colorIdx]) | $tLabel | $wName | wind $wName2 | grow $gName$loopTag";
-        $keys = "   T/P/X tree  C color  D time  E weather  W wind  G growth  R regrow  L loop  K bg  H hide  Q quit";
+        $info = " [$tName $($typeIdx + 1)/$($typeOrder.Count)] $($leafOrder[$colorIdx]) | $tLabel | $wName | wind $wName2 | grow $gName | flora $($script:floraLevel)$loopTag";
+        $keys = "   T/P/X tree  C color  D time  E weather  W wind  G growth  F flora  R regrow  L loop  K bg  H hide  Q quit";
         if (($info + $keys).Length -ge $w) { $keys = ""; }
         if ($info.Length -ge $w) { $info = $info.Substring(0, ($w - 1)); }
-        [void]$sbo.Append("$esc[$h;1H$hudHi$info$hudDim$keys$esc[K$reset");
+        [void]$sbo.Append("$esc[$h;1H$($script:hudBg)$hudHi$info$hudDim$keys$esc[K$reset");
     } else {
-        [void]$sbo.Append("$esc[$h;1H$reset$esc[K");
+        [void]$sbo.Append("$esc[$h;1H$reset$($script:hudBg)$esc[K$reset");
     }
     [Console]::Write($sbo.ToString());
 }
@@ -842,6 +934,12 @@ function Process-Key($k) {
             $gi = [Array]::IndexOf($script:growLevels, $script:growScale);
             $script:growScale = $script:growLevels[((($gi + 1) % $script:growLevels.Count))];
             return "none";
+        }
+        'F'      {
+            $fi = [Array]::IndexOf($floraLevels, $script:floraLevel);
+            $script:floraLevel = $floraLevels[((($fi + 1) % $floraLevels.Count))];
+            $script:instantOnce = $true;
+            return "regrow";
         }
         'K'      { $script:bgOn = -not $script:bgOn; return "none"; }
         'H'      { $script:showHud = -not $script:showHud; return "none"; }
@@ -977,6 +1075,295 @@ function Populate-Savanna([int]$cx, [int]$by, [int]$gw) {
     }
     Set-BaseText ($cx - [int]($gw * 0.34)) $by "(___)" $stone;
     Set-BaseText ($cx + [int]($gw * 0.30)) $by "(o_)"  $stoneDark;
+}
+
+
+# =====================================================================
+# FLORA: full-width ground, flowers, plants and a pond with water plants
+# =====================================================================
+
+function Add-C($list, [int]$dx, [int]$dy, $ch, $col) {
+    [void]$list.Add(@($dx, $dy, [string]$ch, [string]$col));
+}
+
+# Builds one plant as a list of (dx, dy, char, colour) cells (dy 0 = the row the plants stand on, negative = up).
+# Blank cells reserve space. Head = a flower head that sways in the wind (drawn by the per-frame overlay).
+function New-PlantCells([string]$kind) {
+    $cells = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $head  = $null;
+    $bc    = $bloomCols[$rng.Next(0, $bloomCols.Count)];
+    switch ($kind) {
+        "bloom" {
+            $hh = $rng.Next(1, 4);
+            $tops = @('*', '@', 'o');
+            $head = [PSCustomObject]@{ Dx = 0; Dy = (-$hh); Ch = $tops[$rng.Next(0, 3)]; Col = $bc };
+            for ($i = 0; ($i -lt ($hh - 1)); $i++) { Add-C $cells 0 (-$i) '|' $grassDark; }
+            if ($hh -ge 2) { Add-C $cells (1 - (2 * $rng.Next(0, 2))) 0 $(if ($rng.Next(0, 2) -eq 0) { '/' } else { '\' }) $grass; }
+        }
+        "tulip" {
+            $tc = @($flowerRed, $flowerPink, $flowerOrg, $flowerYel, $flowerMag);
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = 'Y'; Col = $tc[$rng.Next(0, $tc.Count)] };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -1 0 '/' $grass;
+            Add-C $cells 1 0 '\' $grass;
+        }
+        "poppy" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '*'; Col = $flowerRed };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells 1 0 '\' $grass;
+        }
+        "bluebell" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -3; Ch = 'n'; Col = $flowerBlue };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells 0 -1 '|' $grassDark;
+            Add-C $cells 1 -2 'n' $flowerBlue;
+            Add-C $cells -1 0 '/' $grass;
+        }
+        "lavender" {
+            $hs = @(3, 4, 3);
+            for ($s = 0; ($s -lt 3); $s++) {
+                $dx = ($s - 1);
+                $hgt = ($hs[$s] + $rng.Next(0, 2));
+                Add-C $cells $dx 0 '|' $grassDark;
+                for ($i = 1; ($i -lt $hgt); $i++) {
+                    $lc = if (($i -band 1) -eq 0) { $lavCol } else { $lavLight };
+                    $lch = if ($i -eq ($hgt - 1)) { ';' } else { '!' };
+                    Add-C $cells $dx (-$i) $lch $lc;
+                }
+            }
+        }
+        "sunflower" {
+            for ($i = 0; ($i -le 3); $i++) { Add-C $cells 0 (-$i) '|' $grassDark; }
+            Add-C $cells -1 -1 '/' $grass;
+            Add-C $cells 1 -2 '\' $grass;
+            Add-C $cells -1 -4 '(' $sunflY;
+            Add-C $cells 0 -4 '@' $sunflC;
+            Add-C $cells 1 -4 ')' $sunflY;
+            Add-C $cells -1 -5 '\' $sunflY;
+            Add-C $cells 0 -5 '|' $sunflY;
+            Add-C $cells 1 -5 '/' $sunflY;
+        }
+        "rose" {
+            $c1 = $bloomCols[$rng.Next(0, $bloomCols.Count)];
+            $c2 = $bloomCols[$rng.Next(0, $bloomCols.Count)];
+            Add-C $cells -2 0 '(' $grassDark;
+            Add-C $cells -1 0 '#' $grass;
+            Add-C $cells 0 0 '&' $grassDark;
+            Add-C $cells 1 0 '#' $grass;
+            Add-C $cells 2 0 ')' $grassDark;
+            Add-C $cells -1 -1 'o' $c1;
+            Add-C $cells 0 -1 '&' $grass;
+            Add-C $cells 1 -1 '@' $c2;
+        }
+        "fern" {
+            Add-C $cells -2 -1 '\' $fernCol;
+            Add-C $cells 0 -1 '|' $fernCol;
+            Add-C $cells 2 -1 '/' $fernCol;
+            Add-C $cells -1 0 '\' $fernDark;
+            Add-C $cells 0 0 '|' $fernDark;
+            Add-C $cells 1 0 '/' $fernDark;
+        }
+        "mushroom" {
+            Add-C $cells 0 0 '|' $shroomStem;
+            Add-C $cells -1 -1 '(' $shroomCap;
+            Add-C $cells 0 -1 '@' $shroomStem;
+            Add-C $cells 1 -1 ')' $shroomCap;
+        }
+        "tallgrass" {
+            for ($dx = -1; ($dx -le 1); $dx++) {
+                $hgt = $rng.Next(1, 4);
+                $gc = if ($rng.Next(0, 2) -eq 0) { $grass } else { $grassDark };
+                for ($i = 0; ($i -lt $hgt); $i++) {
+                    $gch = if ($i -eq ($hgt - 1)) { if ($dx -lt 0) { '/' } elseif ($dx -gt 0) { '\' } else { '|' } } else { '|' };
+                    Add-C $cells $dx (-$i) $gch $gc;
+                }
+            }
+        }
+        "cactus" {
+            for ($i = 0; ($i -le 3); $i++) { Add-C $cells 0 (-$i) '|' $cactusCol; }
+            Add-C $cells -1 -2 '(' $cactusDark;
+            Add-C $cells 1 -1 ')' $cactusDark;
+            if ($rng.Next(0, 2) -eq 0) { Add-C $cells 0 -4 '*' $flowerPink; }
+        }
+        "agave" {
+            Add-C $cells -2 -1 '\' $agaveCol;
+            Add-C $cells 0 -1 '|' $agaveCol;
+            Add-C $cells 2 -1 '/' $agaveCol;
+            Add-C $cells -1 0 '\' $cactusDark;
+            Add-C $cells 0 0 '|' $cactusDark;
+            Add-C $cells 1 0 '/' $cactusDark;
+        }
+        "shrub" {
+            Add-C $cells -1 0 ',' $dryCol;
+            Add-C $cells 0 0 ';' $dryCol;
+            Add-C $cells 1 0 ',' $dryCol;
+            Add-C $cells 0 -1 '"' $sandDark;
+        }
+        "desertflower" {
+            $dc = @($flowerOrg, $flowerPink, $flowerYel);
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '*'; Col = $dc[$rng.Next(0, 3)] };
+            Add-C $cells 0 0 '|' $cactusDark;
+            Add-C $cells 1 0 '\' $cactusCol;
+        }
+        "stones" {
+            Add-C $cells 0 0 'o' $stone;
+            Add-C $cells 1 0 '.' $stoneDark;
+        }
+        "reed" {
+            $hgt = $rng.Next(2, 5);
+            for ($i = 0; ($i -lt ($hgt - 1)); $i++) { Add-C $cells 0 (-$i) '|' $reedCol; }
+            $head = [PSCustomObject]@{ Dx = 0; Dy = (-$hgt); Ch = $(if ($rng.Next(0, 3) -eq 0) { '/' } else { '8' }); Col = $(if ($rng.Next(0, 3) -eq 0) { $reedCol } else { $cattailCol }) };
+        }
+    }
+    if ($null -ne $head) {
+        Add-C $cells $head.Dx $head.Dy ' ' "";
+        Add-C $cells $head.Dx ($head.Dy + 1) ' ' "";
+    }
+    return [PSCustomObject]@{ Cells = $cells; Head = $head };
+}
+
+function Test-Cells($cells, [int]$x, [int]$y) {
+    foreach ($c in $cells) {
+        $cx2 = ($x + $c[0]); $cy2 = ($y + $c[1]);
+        if (($cx2 -lt 1) -or ($cx2 -ge ($script:w - 1)) -or ($cy2 -lt 3) -or ($cy2 -ge ($script:h - 2))) { return $false; }
+        if ((Get-BaseCh $cx2 $cy2) -ne ' ') { return $false; }
+        if ($script:occ.Contains([int](($cy2 * $script:w) + $cx2))) { return $false; }
+    }
+    return $true;
+}
+
+function Paint-Plant($pl, [int]$x, [int]$y) {
+    foreach ($c in $pl.Cells) {
+        $cx2 = ($x + $c[0]); $cy2 = ($y + $c[1]);
+        [void]$script:occ.Add([int](($cy2 * $script:w) + $cx2));
+        if ($c[2] -ne ' ') { Set-BaseCell $cx2 $cy2 $c[2] $c[3]; }
+    }
+    if ($null -ne $pl.Head) {
+        $hd = $pl.Head;
+        $script:flowers.Add([PSCustomObject]@{
+            X = ($x + $hd.Dx); Y = ($y + $hd.Dy); Top = $hd.Ch; Col = $hd.Col; Phase = $rng.Next(0, 8);
+        });
+    }
+}
+
+# Fills the whole ground row edge to edge (before the tree is grown, so trees draw over it).
+function Add-Ground {
+    $by = ($script:h - 3);
+    $sandy = ($sandyTypes -contains $typeOrder[$typeIdx]);
+    for ($x = 0; ($x -lt $script:w); $x++) {
+        $r = $rng.NextDouble();
+        if ($sandy) {
+            $ch  = if ($r -lt 0.50) { '.' } elseif ($r -lt 0.80) { '_' } elseif ($r -lt 0.93) { ':' } else { '"' };
+            $col = if ($rng.Next(0, 2) -eq 0) { $sand } else { $sandDark };
+        } else {
+            $ch  = if ($r -lt 0.34) { '"' } elseif ($r -lt 0.58) { '~' } elseif ($r -lt 0.80) { '_' } elseif ($r -lt 0.92) { ',' } else { "'" };
+            $col = if ($rng.Next(0, 3) -eq 0) { $grass } else { $grassDark };
+        }
+        Set-BaseCell $x ($by + 1) $ch $col;
+    }
+}
+
+function Add-Pond([int]$by) {
+    $w = $script:w;
+    $cx = [int]($w / 2);
+    $avail = ($cx - 14 - 3);
+    if ($avail -lt 9) { return; }
+    $pw = [Math]::Min(24, $avail);
+    $left = ($rng.Next(0, 2) -eq 0);
+    $off = $rng.Next(0, ($avail - $pw + 1));
+    $x0 = if ($left) { (3 + $off) } else { ($w - 4 - $pw - $off) };
+    $x1 = ($x0 + $pw - 1);
+    for ($x = $x0; ($x -le $x1); $x++) {
+        $wc = if ((($x + $rng.Next(0, 2)) -band 1) -eq 0) { $water } else { $waterHi };
+        Set-BaseCell $x ($by + 1) '~' $wc;
+    }
+    [void]$script:ponds.Add([PSCustomObject]@{ X0 = $x0; X1 = $x1; Y = ($by + 1) });
+    # keep ordinary plants off the water, then plant reeds and cattails around the rim
+    for ($x = ($x0 - 1); ($x -le ($x1 + 1)); $x++) {
+        for ($dy = 0; ($dy -ge -5); $dy--) { [void]$script:occ.Add([int]((($by + $dy) * $w) + $x)); }
+    }
+    $rimX = @($x0, ($x0 + 1), ($x1 - 1), $x1, ($x0 + 3), ($x1 - 3));
+    foreach ($rx in $rimX) {
+        if ($rng.NextDouble() -lt 0.8) {
+            $pl = New-PlantCells "reed";
+            $okc = $true;
+            foreach ($c in $pl.Cells) { if ((Get-BaseCh ($rx + $c[0]) ($by + $c[1])) -ne ' ') { $okc = $false; } }
+            if ($okc) {
+                foreach ($c in $pl.Cells) { if ($c[2] -ne ' ') { Set-BaseCell ($rx + $c[0]) ($by + $c[1]) $c[2] $c[3]; } }
+                $script:flowers.Add([PSCustomObject]@{ X = ($rx + $pl.Head.Dx); Y = ($by + $pl.Head.Dy); Top = $pl.Head.Ch; Col = $pl.Head.Col; Phase = $rng.Next(0, 8) });
+            }
+        }
+    }
+    # lily pads (with the odd lotus flower) floating on the water
+    $lx = ($x0 + 3);
+    while ($lx -le ($x1 - 3)) {
+        Set-BaseCell ($lx - 1) ($by + 1) '(' $padDark;
+        Set-BaseCell $lx       ($by + 1) '_' $padCol;
+        Set-BaseCell ($lx + 1) ($by + 1) ')' $padDark;
+        if (($rng.NextDouble() -lt 0.65) -and ((Get-BaseCh $lx $by) -eq ' ')) {
+            $lc = if ($rng.Next(0, 2) -eq 0) { $flowerPink } else { $flowerWhite };
+            Set-BaseCell $lx $by '*' $lc;
+        }
+        $lx += $rng.Next(4, 7);
+    }
+}
+
+function Add-Flora {
+    $lvl = $script:floraLevel;
+    if ($lvl -le 0) { return; }
+    $w = $script:w;
+    $by = ($script:h - 3);
+    $tname = $typeOrder[$typeIdx];
+    $sandy = ($sandyTypes -contains $tname);
+    $script:occ.Clear();
+
+    if ((-not $sandy) -and ($tname -ne "bonsai") -and ($script:waveRow -lt 0) -and ($lvl -ge 3)) { Add-Pond $by; }
+
+    $count = [int]($w * $lvl / 18.0);
+    if ($sandy) { $count = [int]($count * 0.45); }
+    $kinds  = if ($sandy) { $sandKinds } else { $grassKinds };
+    $tries  = ($count * 4);
+    $placed = 0;
+    for ($t = 0; (($t -lt $tries) -and ($placed -lt $count)); $t++) {
+        $x = $rng.Next(2, ($w - 2));
+        $pl = New-PlantCells $kinds[$rng.Next(0, $kinds.Count)];
+        if (-not (Test-Cells $pl.Cells $x $by)) { continue; }
+        Paint-Plant $pl $x $by;
+        $placed++;
+        if (($placed % 4) -eq 0) {
+            if (Test-Abort) { return; }
+            Render-Frame $placed;
+            Grow-Delay 25;
+        }
+    }
+
+    # grass tufts and little stones fill whatever is left of the ground line
+    $tuft = if ($sandy) { 0.05 } else { [Math]::Min(0.4, (0.05 + (0.04 * $lvl))) };
+    for ($x = 1; ($x -lt ($w - 1)); $x++) {
+        if ((Get-BaseCh $x $by) -ne ' ') { continue; }
+        if ($script:occ.Contains([int](($by * $w) + $x))) { continue; }
+        if ($rng.NextDouble() -lt $tuft) {
+            $r = $rng.NextDouble();
+            if ($sandy) { Set-BaseCell $x $by '"' $sandDark; }
+            elseif ($r -lt 0.08) { Set-BaseCell $x $by '.' $stoneDark; }
+            else {
+                $tch = if ($r -lt 0.55) { '"' } elseif ($r -lt 0.8) { ',' } else { "'" };
+                $tcol = if ($rng.Next(0, 2) -eq 0) { $grass } else { $grassDark };
+                Set-BaseCell $x $by $tch $tcol;
+            }
+        }
+    }
+
+    # butterflies and bees
+    $nb = [Math]::Max(2, [int]($w * $lvl / 110.0));
+    for ($i = 0; ($i -lt $nb); $i++) {
+        $kind = if ($rng.Next(0, 4) -eq 0) { 1 } else { 0 };
+        $bcol = if ($kind -eq 1) { $sunflY } else { $bloomCols[$rng.Next(0, $bloomCols.Count)] };
+        $script:bugs.Add([PSCustomObject]@{
+            X = [double]$rng.Next(3, ($w - 3)); Y = [double]($by - $rng.Next(1, 7));
+            VX = 0.0; VY = 0.0; Kind = $kind; Col = $bcol; Ph = $rng.Next(0, 4);
+        });
+    }
 }
 
 # =====================================================================
@@ -2953,6 +3340,7 @@ function Grow-Poplar {
 function Grow-Current {
     Init-Canvas;
     Build-Sky;
+    Add-Ground;
     $script:instantNow  = $script:instantOnce;
     $script:instantOnce = $false;
     $script:growing     = $true;
@@ -2994,6 +3382,7 @@ function Grow-Current {
             "acacia"       { Grow-Acacia; }
             "poplar"       { Grow-Poplar; }
         }
+        if ($script:pending -eq "") { Add-Flora; }
     } finally {
         $script:growing = $false;
         $script:instantNow = $false;
