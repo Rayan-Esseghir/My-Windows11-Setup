@@ -223,6 +223,7 @@ $houseDark    = "$esc[38;2;90;150;80m";
 $vineCol      = "$esc[38;2;100;160;100m";
 $sandyTypes = @("desert", "baobab", "joshua", "dragonblood", "eucalyptus", "acacia", "palm");
 $floraLevels = @(0, 2, 5, 8, 10);
+$waterTypes = @("palm", "mangrove");
 $bloomCols  = @($flowerRed, $flowerYel, $flowerPur, $flowerPink, $flowerOrg, $flowerWhite, $flowerBlue, $flowerMag);
 $grassKinds = @("bloom", "bloom", "bloom", "bloom", "tulip", "tulip", "poppy", "bluebell", "lavender", "sunflower", "rose", "fern", "fern", "mushroom", "tallgrass", "tallgrass", "tallgrass", "nightbloom", "nightbloom", "moonflower", "lunablossom", "ghostflower", "nightglow", "willowherb", "willowherb", "silverleaf", "silverleaf", "stargazer", "stargazer", "daffodil", "iris", "daisy", "marigold", "petunia", "zinnia", "hydrangea", "peony", "violet", "orchid");
 $sandKinds  = @("cactus", "cactus", "agave", "agave", "shrub", "shrub", "desertflower", "desertflower", "stones", "suncup", "suncup", "sandbloom", "sandbloom", "dunecactus");
@@ -943,8 +944,8 @@ function Render-Frame([int]$tick) {
         $ci = Get-Category $typeIdx;
         $pos = [Array]::IndexOf($catLists[$ci], $typeOrder[$typeIdx]) + 1;
         $info = " $($catNames[$ci]) > $tName $pos/$($catLists[$ci].Count) | $($leafOrder[$colorIdx]) | $tLabel | $wName | wind $wName2 | grow $gName | flora $($script:floraLevel)$loopTag";
-        $keys = "   M menu  1-4 group  T/P/X plant  C color  D time  E weather  W wind  G growth  F flora  R regrow  L loop  K bg  H hide  Q quit";
-        if (($info + $keys).Length -ge $w) { $keys = "  M menu"; }
+        $keys = "   M menu  N decorate  A all decos  Z no decos  1-4 group  T/P/X plant  C color  D time  E weather  W wind  G growth  F flora  R regrow  L loop  K bg  H hide  Q quit";
+        if (($info + $keys).Length -ge $w) { $keys = "  M menu  N decorate"; }
         if (($info + $keys).Length -ge $w) { $keys = ""; }
         if ($info.Length -ge $w) { $info = $info.Substring(0, ($w - 1)); }
         [void]$sbo.Append("$esc[$h;1H$($script:hudBg)$hudHi$info$hudDim$keys$esc[K$reset");
@@ -1071,6 +1072,12 @@ function Process-Key($k) {
         'RightArrow' { Step-Plant 1; return "regrow"; }
         'LeftArrow'  { Step-Plant -1; return "regrow"; }
         'M'      { return (Show-Menu); }
+        'N'      { if ((Get-Category $script:typeIdx) -le 1) { return (Show-Decor); } return "none"; }
+        { @("A", "Z") -contains $_ } {
+            if ((Get-Category $script:typeIdx) -gt 1) { return "none"; }
+            foreach ($n in @(Get-DecoList $typeOrder[$script:typeIdx])) { $script:deco[$n] = ([string]$k.Key -eq "A"); }
+            return (Update-Same);
+        }
         { [string]$_ -match '^(D|NumPad)[1-4]$' } { Select-Category ([int][string]([string]$k.Key)[-1].ToString() - 1); return "regrow"; }
         'X'      { $script:typeIdx = $rng.Next(0, $typeOrder.Count); return "regrow"; }
         'C'      { $script:colorIdx = Next-Idx $script:colorIdx $leafOrder.Count; return "regrow"; }
@@ -1623,6 +1630,10 @@ function Paint-Plant($pl, [int]$x, [int]$y) {
 function Add-Ground {
     $by = ($script:h - 3);
     $sandy = ($sandyTypes -contains $typeOrder[$typeIdx]);
+    if ($waterTypes -contains $typeOrder[$typeIdx]) {
+        for ($x = 0; $x -lt $script:w; $x++) { Set-BaseCell $x ($by + 1) '~' $water; }
+        return;
+    }
     for ($x = 0; ($x -lt $script:w); $x++) {
         $r = $rng.NextDouble();
         if ($sandy) {
@@ -1689,7 +1700,7 @@ function Add-Pond([int]$by) {
 
 function Add-Flora {
     $lvl = $script:floraLevel;
-    if ($lvl -le 0) { return; }
+    if (($lvl -le 0) -or ($waterTypes -contains $typeOrder[$typeIdx])) { return; }
     $w = $script:w;
     $by = ($script:h - 3);
     $tname = $typeOrder[$typeIdx];
@@ -1989,10 +2000,10 @@ function Grow-Palm {
     $islandL = ($cx - 14);
     $islandR = ($cx + 14);
     $script:waveRow    = ($by + 1);
-    $script:waveLeft1  = [Math]::Max(2, ($islandL - 18));
+    $script:waveLeft1  = 0;
     $script:waveLeft2  = ($islandL - 1);
     $script:waveRight1 = ($islandR + 1);
-    $script:waveRight2 = [Math]::Min(($script:w - 3), ($islandR + 18));
+    $script:waveRight2 = ($script:w - 1);
 
     Set-BaseText $islandL ($by + 1) ".----=================----." $sand;
     Set-BaseText ($cx - 10) $by     ".---=============---."       $sandDark;
@@ -2685,10 +2696,10 @@ function Grow-Mangrove {
     $gw = [Math]::Min(($script:w - 4), 66);
     $gStart = ($cx - [int]($gw / 2));
     $script:waveRow    = ($by + 1);
-    $script:waveLeft1  = $gStart;
+    $script:waveLeft1  = 0;
     $script:waveLeft2  = ($cx - 1);
     $script:waveRight1 = $cx;
-    $script:waveRight2 = ($gStart + $gw - 1);
+    $script:waveRight2 = ($script:w - 1);
     Render-Frame 0;
 
     $rootH = [Math]::Max(5, [int]($script:h * 0.22));
@@ -4752,17 +4763,74 @@ function Get-Shade([string]$col, [double]$f) {
     return "$esc[38;2;$($v[0]);$($v[1]);$($v[2])m";
 }
 
+# name -> label; everything starts switched on
+$decoNames = @{
+    swing = "Swing"; nest = "Bird nest"; blossoms = "Blossoms"; fallen = "Fallen leaves"; roots = "Roots";
+    lanterns = "Hanging lanterns"; bench = "Garden bench"; treehouse = "Tree house"; lights = "Festive lights";
+    gifts = "Gift boxes"; ladder = "Picking ladder"; basket = "Fruit basket"; tent = "Camping tent";
+    campfire = "Campfire"; owl = "Owl"; panda = "Panda"; hammock = "Hammock"; boat = "Little boat"; sparkles = "Magic sparkles"
+};
+$script:deco = @{};
+foreach ($n in $decoNames.Keys) { $script:deco[$n] = $true; }
+
+# which decorations suit which tree
+function Get-DecoList([string]$tree) {
+    if ($tree -eq "palm")     { return @("hammock", "boat", "lanterns"); }
+    if ($tree -eq "mangrove") { return @("boat", "owl", "lanterns", "nest"); }
+    $extra = @("bench", "owl");
+    if (@("oak", "banyan", "sycamore", "mahogany", "baobab", "redwood", "fig") -contains $tree) { $extra = @("treehouse", "owl", "tent"); }
+    elseif (@("pine", "spruce", "cedar", "cypress", "monkeypuzzle") -contains $tree) { $extra = @("lights", "gifts", "owl"); }
+    elseif (@("cherry", "maple", "wisteria", "jacaranda", "ginkgo", "dogwood", "bonsai", "willow") -contains $tree) { $extra = @("lanterns", "bench"); }
+    elseif ($fruitTypes -contains $tree) { $extra = @("ladder", "basket", "bench"); }
+    elseif (@("desert", "joshua", "acacia", "dragonblood", "olive", "eucalyptus") -contains $tree) { $extra = @("campfire", "tent"); }
+    elseif ($tree -eq "bamboo") { $extra = @("panda", "lanterns"); }
+    elseif ($tree -eq "crystal") { $extra = @("sparkles", "lanterns"); }
+    return @(@("swing") + $extra + @("nest", "blossoms", "fallen", "roots"));
+}
+
+function Test-Deco([string]$name) {
+    return (((Get-DecoList $typeOrder[$typeIdx]) -contains $name) -and $script:deco[$name]);
+}
+
+# puts a ground object in the free spot closest to the trunk; returns $false if there is no room
+function Add-Sprite([string[]]$lines, [string]$col, [int]$prefer) {
+    $sw = ($lines | Measure-Object -Property Length -Maximum).Maximum;
+    $top = $script:h - 3 - $lines.Count + 1;
+    $cx = [int]($script:w / 2);
+    for ($off = 7; $off -lt $cx; $off++) {
+        foreach ($side in @($prefer, -$prefer)) {
+            $x = $cx + ($side * $off);
+            if ($side -lt 0) { $x -= $sw; }
+            if (($x -lt 1) -or (($x + $sw) -ge ($script:w - 1))) { continue; }
+            $free = $true;
+            for ($j = 0; ($j -lt $lines.Count) -and $free; $j++) {
+                for ($i = -1; $i -le $sw; $i++) { if ((Get-BaseCh ($x + $i) ($top + $j)) -ne ' ') { $free = $false; break; } }
+            }
+            if (-not $free) { continue; }
+            for ($j = 0; $j -lt $lines.Count; $j++) {
+                for ($i = 0; $i -lt $lines[$j].Length; $i++) { if ($lines[$j][$i] -ne ' ') { Set-BaseCell ($x + $i) ($top + $j) $lines[$j][$i] $col; } }
+            }
+            return $true;
+        }
+    }
+    return $false;
+}
+
 function Add-TreeDetails($before) {
     $w = $script:w; $by = $script:h - 3;
     $leafSet = "@#O&*";
     $canopy = New-Object -TypeName 'System.Collections.Generic.List[object]';
-    $lo = $w; $hi = -1;
+    $crown = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $lo = $w; $hi = -1; $topY = $by; $topX = [int]($w / 2);
     for ($y = 1; $y -le $by; $y++) {
         for ($x = 0; $x -lt $w; $x++) {
             $i = $y * $w + $x;
-            if ($script:baseCh[$i] -ceq $before[$i]) { continue; }
-            if ($leafSet.IndexOf($script:baseCh[$i]) -ge 0) { $canopy.Add(@($x, $y, $script:baseCol[$i])); }
-            elseif (($y -ge ($by - 1)) -and ($script:baseCh[$i] -ne ' ')) { if ($x -lt $lo) { $lo = $x; } if ($x -gt $hi) { $hi = $x; } }
+            $ch = $script:baseCh[$i];
+            if (($ch -ceq $before[$i]) -or ($ch -eq ' ')) { continue; }
+            if ($y -lt $topY) { $topY = $y; $topX = $x; }
+            if ($y -lt ($by - 3)) { $crown.Add(@($x, $y, $script:baseCol[$i])); }
+            if ($leafSet.IndexOf($ch) -ge 0) { $canopy.Add(@($x, $y, $script:baseCol[$i])); }
+            if ($y -ge ($by - 1)) { if ($x -lt $lo) { $lo = $x; } if ($x -gt $hi) { $hi = $x; } }
         }
     }
     # light from above: bright crown edge, shadowed underside
@@ -4771,44 +4839,131 @@ function Add-TreeDetails($before) {
         if ((Get-BaseCh $x ($y - 1)) -eq ' ') { Set-BaseCell $x $y (Get-BaseCh $x $y) (Get-Shade $c[2] 1.25); }
         elseif ((Get-BaseCh $x ($y + 1)) -eq ' ') { Set-BaseCell $x $y (Get-BaseCh $x $y) (Get-Shade $c[2] 0.68); }
     }
-    # spreading roots and grass tufts at the foot of the trunk
-    if (($hi -ge $lo) -and (($hi - $lo) -lt ($w / 2))) {
-        $root = $bark;
+    if ($crown.Count -eq 0) { return; }
+
+    if ((Test-Deco "roots") -and ($hi -ge $lo) -and (($hi - $lo) -lt ($w / 2))) {
         for ($k = 1; $k -le 3; $k++) {
-            $ch = [char]'▂'; if ($k -eq 1) { $ch = [char]'▟'; }
-            if ((Get-BaseCh ($lo - $k) $by) -eq ' ') { Set-BaseCell ($lo - $k) $by $ch $root; }
-            $ch = [char]'▂'; if ($k -eq 1) { $ch = [char]'▙'; }
-            if ((Get-BaseCh ($hi + $k) $by) -eq ' ') { Set-BaseCell ($hi + $k) $by $ch $root; }
+            $l = [char]'▂'; $r = [char]'▂'; if ($k -eq 1) { $l = [char]'▟'; $r = [char]'▙'; }
+            if ((Get-BaseCh ($lo - $k) $by) -eq ' ') { Set-BaseCell ($lo - $k) $by $l $bark; }
+            if ((Get-BaseCh ($hi + $k) $by) -eq ' ') { Set-BaseCell ($hi + $k) $by $r $bark; }
         }
     }
-    if ($canopy.Count -lt 30) { Render-Frame 0; return; }
-    # fallen leaves under the crown
-    for ($n = 0; $n -lt 14; $n++) {
-        $c = $canopy[$rng.Next(0, $canopy.Count)];
-        if ((Get-BaseCh $c[0] $by) -eq ' ') { Set-BaseCell $c[0] $by ([char]',') (Get-Shade $c[2] 0.85); }
+
+    if (Test-Deco "treehouse") {
+        $mx = [int]($w / 2); if ($hi -ge $lo) { $mx = [int](($lo + $hi) / 2); }
+        $hy = $by - [int][Math]::Max(7, ($by - $topY) * 0.42);
+        Set-BaseText ($mx - 4) ($hy - 3) '  /▲▲\  ' $redWoodHi;
+        Set-BaseText ($mx - 4) ($hy - 2) ' /▲▲▲▲\ ' $redWood;
+        Set-BaseText ($mx - 4) ($hy - 1) ' │▣  ▯│ ' $woodHi;
+        Set-BaseText ($mx - 4) $hy '▀▀▀▀▀▀▀▀' $wood;
+        for ($y = $hy + 1; $y -le $by; $y++) { Set-BaseText ($mx + 4) $y '╟╢' $sandDark; }
     }
-    # a few blossoms and a bird nest with eggs tucked into the leaves
-    for ($n = 0; $n -lt [Math]::Min(12, [int]($canopy.Count / 25)); $n++) {
-        $c = $canopy[$rng.Next(0, $canopy.Count)];
-        Set-BaseCell $c[0] $c[1] ([char]'✿') (Get-Shade $c[2] 1.4);
+
+    if (Test-Deco "swing") {
+        $done = $false;
+        foreach ($c in $crown) {
+            $x = $c[0]; $y = $c[1];
+            if (($by - $y) -lt 6) { continue; }
+            $free = $true;
+            for ($yy = $y + 1; ($yy -le $by) -and $free; $yy++) { for ($dx = -1; $dx -le 5; $dx++) { if ((Get-BaseCh ($x + $dx) $yy) -ne ' ') { $free = $false; break; } } }
+            if (-not $free) { continue; }
+            for ($yy = $y + 1; $yy -lt ($by - 2); $yy++) { Set-BaseCell $x $yy ([char]'│') $sandDark; Set-BaseCell ($x + 4) $yy ([char]'│') $sandDark; }
+            Set-BaseText $x ($by - 2) '╘═══╛' $woodHi;
+            $done = $true; break;
+        }
+        # no free branch: stand a swing frame on the ground instead
+        if (-not $done) { [void](Add-Sprite @('┌───────┐', '│ │   │ │', '│ │   │ │', '│ ╘═══╛ │', '┘       └') $woodHi 1); }
     }
-    $c = $canopy[$rng.Next([int]($canopy.Count / 2), $canopy.Count)];
-    Set-BaseText ($c[0] - 2) $c[1] '\°°°/' $sandDark;
-    # a swing under the widest free side branch
-    foreach ($c in ($canopy | Sort-Object { $_[0] })) {
-        $x = $c[0]; $y = $c[1];
-        if (($by - $y) -lt 6) { continue; }
-        $free = $true;
-        for ($yy = $y + 1; $yy -le $by - 1; $yy++) { for ($dx = 0; $dx -le 4; $dx++) { if ((Get-BaseCh ($x + $dx) $yy) -ne ' ') { $free = $false; } } }
-        if (-not $free) { continue; }
-        for ($yy = $y + 1; $yy -lt $by - 2; $yy++) { Set-BaseCell $x $yy ([char]'│') $sandDark; Set-BaseCell ($x + 4) $yy ([char]'│') $sandDark; }
-        Set-BaseText $x ($by - 2) '╘═══╛' $woodHi;
-        break;
+
+    if (Test-Deco "lanterns") {
+        $hung = New-Object -TypeName 'System.Collections.Generic.List[int]';
+        for ($n = 0; ($n -lt 300) -and ($hung.Count -lt 5); $n++) {
+            $c = $crown[$rng.Next(0, $crown.Count)];
+            $x = $c[0]; $y = $c[1];
+            if (($y + 3) -ge $by) { continue; }
+            if (((Get-BaseCh $x ($y + 1)) -ne ' ') -or ((Get-BaseCh $x ($y + 2)) -ne ' ')) { continue; }
+            if (@($hung | Where-Object { [Math]::Abs($_ - $x) -lt 4 }).Count) { continue; }
+            Set-BaseCell $x ($y + 1) ([char]'│') $sandDark;
+            Set-BaseText ($x - 1) ($y + 2) '(▓)' $fruitOrange;
+            $hung.Add($x);
+        }
     }
+
+    if (Test-Deco "lights") {
+        $cols = @($fruitRed, $flowerYel, $flowerBlue, $flowerMag);
+        for ($n = 0; $n -lt [Math]::Min(30, [int]($crown.Count / 6)); $n++) {
+            $c = $crown[$rng.Next(0, $crown.Count)];
+            Set-BaseCell $c[0] $c[1] ([char]'●') $cols[$n % 4];
+        }
+        Set-BaseCell $topX ([Math]::Max(1, $topY - 1)) ([char]'★') $flowerYel;
+    }
+
+    if (Test-Deco "fallen") {
+        for ($n = 0; $n -lt 14; $n++) {
+            $c = $crown[$rng.Next(0, $crown.Count)];
+            if ((Get-BaseCh $c[0] $by) -eq ' ') { Set-BaseCell $c[0] $by ([char]',') (Get-Shade $c[2] 0.85); }
+        }
+    }
+    foreach ($d in @(@("blossoms", '✿', 12), @("sparkles", '✦', 20))) {
+        if (Test-Deco $d[0]) {
+            for ($n = 0; $n -lt [Math]::Min($d[2], [Math]::Max(4, [int]($crown.Count / 20))); $n++) {
+                $c = $crown[$rng.Next(0, $crown.Count)];
+                Set-BaseCell $c[0] $c[1] ([char]$d[1]) (Get-Shade $c[2] 1.4);
+            }
+        }
+    }
+    if (Test-Deco "nest") { $c = $crown[$rng.Next([int]($crown.Count / 2), $crown.Count)]; Set-BaseText ($c[0] - 2) $c[1] '\°°°/' $sandDark; }
+    if (Test-Deco "owl")  { $c = $crown[$rng.Next(0, $crown.Count)]; Set-BaseText ($c[0] - 2) $c[1] '(O,O)' $sunflY; }
+
+    if (Test-Deco "hammock")  { [void](Add-Sprite @('│             │', '│\▁▁▁▁▁▁▁▁▁▁▁/│', '│  ▔▔▔▔▔▔▔▔▔  │') $sand -1); }
+    if (Test-Deco "boat")     { [void](Add-Sprite @('     |\     ', '     |_\    ', ' \▀▀▀▀▀▀▀▀/ ') $woodHi 1); }
+    if (Test-Deco "tent")     { [void](Add-Sprite @('    /\    ', '   /  \   ', '  / /\ \  ', ' /_/  \_\ ') $flowerOrg -1); }
+    if (Test-Deco "campfire") { [void](Add-Sprite @('  )  ', ' (▲) ', ' ╳╳╳ ') $fruitOrangeHi 1); }
+    if (Test-Deco "bench")    { [void](Add-Sprite @('┌───────┐', '╞═══════╡', '│       │') $woodHi -1); }
+    if (Test-Deco "ladder")   { [void](Add-Sprite @('╟──╢', '╟──╢', '╟──╢', '╟──╢', '╟──╢', '╟──╢') $sand 1); }
+    if (Test-Deco "basket")   { [void](Add-Sprite @(' ●●● ', '\▓▓▓/') $fruitRed -1); }
+    if (Test-Deco "gifts")    { [void](Add-Sprite @('  ∞       ', ' ▐█▌   ∞  ', ' ▐█▌ ▐███▌') $fruitRed 1); }
+    if (Test-Deco "panda")    { [void](Add-Sprite @(' ●▄▄● ', '(•ᴥ•) ', '▐█  █▌') $flowerWhite -1); }
     Render-Frame 0;
 }
 
+# decoration panel: number keys add/remove, Enter or Esc returns to the tree
+function Show-Decor {
+    $list = @(Get-DecoList $typeOrder[$script:typeIdx]);
+    $keys = "123456789";
+    while ($true) {
+        $out = "$reset$esc[2J$esc[1;3H$($grass)DECORATE: $($typeOrder[$script:typeIdx].ToUpper())$reset";
+        for ($i = 0; $i -lt $list.Count; $i++) {
+            $mark = "[ ]"; $col = $hudDim;
+            if ($script:deco[$list[$i]]) { $mark = "[■]"; $col = $flowerYel; }
+            $out += "$esc[$($i + 3);3H$col $($keys[$i])  $mark $($decoNames[$list[$i]])$reset";
+        }
+        $out += "$esc[$($list.Count + 4);3H$($hudDim)1-$($list.Count) add/remove   A all   Z none   Enter done$reset";
+        [Console]::Write($out);
+        $k = [Console]::ReadKey($true);
+        $key = [string]$k.Key;
+        if (@("Enter", "Escape", "N", "Q") -contains $key) { break; }
+        if ($key -eq "A") { foreach ($n in $list) { $script:deco[$n] = $true; } }
+        if ($key -eq "Z") { foreach ($n in $list) { $script:deco[$n] = $false; } }
+        $i = $keys.IndexOf($k.KeyChar);
+        if ($key -match '^NumPad([1-9])$') { $i = [int]$Matches[1] - 1; }
+        if (($i -ge 0) -and ($i -lt $list.Count)) { $script:deco[$list[$i]] = -not $script:deco[$list[$i]]; }
+    }
+    return (Update-Same);
+}
+
+# redraw the very same tree (same random seed), instantly
+function Update-Same {
+    $script:keepSeed = $true;
+    $script:instantOnce = $true;
+    $script:prevCh = $null;
+    return "regrow";
+}
+
 function Grow-Current {
+    if (-not $script:keepSeed) { $script:seed = (New-Object System.Random).Next(); }
+    $script:keepSeed = $false;
+    $script:rng = New-Object System.Random($script:seed);
     Init-Canvas;
     Build-Sky;
     Add-Ground;
