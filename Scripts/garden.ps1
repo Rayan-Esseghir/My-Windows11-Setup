@@ -187,6 +187,23 @@ $fruitRedHi   = "$esc[38;2;255;120;140m";
 $fruitOrange  = "$esc[38;2;255;150;70m";
 $fruitOrangeHi= "$esc[38;2;255;190;110m";
 $fruitLeaf    = "$esc[38;2;110;190;90m";
+# fruit symbols (unicode for a GOAT look, not plain ascii)
+$symApple     = '◉';
+$symAppleHi   = '●';
+$symOrange    = '●';
+$symOrangeHi  = '●';
+$symPear      = '●';
+$symPearHi    = '●';
+$symPlum      = '●';
+$symPlumHi    = '●';
+$symLemon     = '◆';
+$symLemonHi   = '◆';
+$symPeach     = '●';
+$symPeachHi   = '●';
+$symCherry    = '●';
+$symCherryHi  = '●';
+$symBanana    = '◉';
+$symBananaHi  = '●';
 # night flowers
 $nightBloom   = "$esc[38;2;200;140;255m";
 $nightGlow    = "$esc[38;2;230;180;255m";
@@ -1497,10 +1514,11 @@ function Grow-Oak([bool]$isBonsai) {
 
     if ($isBonsai) {
         $by = ($script:h - 6);
-        Set-BaseText ($cx - 17) ($by + 1) (":==================." + $cSlash + "~~~" + $cBack + ".==================:") $potRim;
-        Set-BaseText ($cx - 16) ($by + 2) ($cBack + "                                         " + $cSlash)     $potBody;
-        Set-BaseText ($cx - 15) ($by + 3) ($cBack + "_______________________________________" + $cSlash)       $potShade;
-        Set-BaseText ($cx - 11) ($by + 4) "[===]                           [===]"                                  $soil;
+        Set-BaseText ($cx - 20) ($by + 1) ".:==========================:." $potRim;
+        Set-BaseText ($cx - 19) ($by + 2) ($cBack + "                            " + $cSlash)                  $potBody;
+        Set-BaseText ($cx - 19) ($by + 3) ($cBack + "____________________________" + $cSlash)                   $potShade;
+        Set-BaseText ($cx - 17) ($by + 4) "[===]                  [===]"                               $soil;
+        Set-BaseText ($cx - 18) ($by + 5) " ^^   ^^   ^^   ^^   ^^ "                                 $potBody;
         Set-BaseText ($cx - 13) $by ".:*~*:." $grass;
         Set-BaseText ($cx + 6)  $by ".:*~*:." $grassDark;
         Set-BaseText ($cx - 3)  $by ($cSlash + "_||_" + $cBack) $bark;
@@ -2327,18 +2345,17 @@ function Grow-Cherry {
         Grow-Delay 20;
     }
     # Cherries hanging among the blossoms
-    $cherryNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
-    for ($n = 0; ($n -lt $cherryNodes); $n++) {
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
         if (Test-Abort) { return; }
-        $nd = $nodes[$rng.Next(0, $nodes.Count)];
-        for ($f = 0; ($f -lt 2); $f++) {
-            $fx = $nd.X + $rng.Next(-2, 3);
-            $fy = $nd.Y + $rng.Next(-2, 1);
-            Set-BaseCell $fx $fy 'O' $fruitRed;
-            Set-BaseCell ($fx + 1) $fy '.' $fruitRedHi;
-        }
+        $nd = $nodes[$n];
+        $fr = $rng.NextDouble();
+        $ch = if ($fr -lt 0.6) { $symCherry } elseif ($fr -lt 0.8) { $symCherryHi } else { '●' };
+        $fx = $nd.X + $rng.Next(-4, 5);
+        $fy = $nd.Y + $rng.Next(-3, 2);
+        Set-BaseCell $fx $fy $ch $fruitRed;
+        Set-BaseCell ($fx + 1) $fy $symCherryHi $fruitRedHi;
         Render-Frame $n;
-        Grow-Delay 10;
+        Grow-Delay 6;
     }
 
     for ($p = 0; ($p -lt 14); $p++) {
@@ -3068,13 +3085,23 @@ function Grow-Banana {
         Grow-Delay 15;
     }
 
-    # Hanging bunches of yellow bananas
-    Set-BaseText ($cx + 2) ($curY + 2) ")))" $flowerYel;
-    Set-BaseText ($cx + 2) ($curY + 3) ")))" $sunRay;
-    Set-BaseText ($cx - 4) ($curY + 2) "(((" $flowerYel;
-    Set-BaseText ($cx - 4) ($curY + 3) "(((" $sunRay;
-    Set-BaseText ($cx - 1) ($curY - 1) ")))" $flowerYel;
-    Set-BaseText ($cx + 1) ($curY + 1) "(((" $sunRay;
+    # Hanging bunches of yellow bananas spread around the stem
+    $bunchAngles = @(
+        @{ x = 2; y = 2; a = -1 }, @{ x = 2; y = 3; a = -1 },
+        @{ x = -4; y = 2; a = 1 }, @{ x = -4; y = 3; a = 1 },
+        @{ x = -1; y = -1; a = -1 }, @{ x = 1; y = 1; a = 1 },
+        @{ x = 4; y = 4; a = -1 }, @{ x = -4; y = 4; a = 1 },
+        @{ x = 2; y = -3; a = -1 }, @{ x = -3; y = -2; a = 1 }
+    );
+    foreach ($b in $bunchAngles) {
+        if ($b.a -eq -1) {
+            Set-BaseText ($cx + $b.x) ($curY + $b.y) ")))" $flowerYel;
+            Set-BaseCell ($cx + $b.x - 1) ($curY + $b.y + 1) $symBanana $sunflY;
+        } else {
+            Set-BaseText ($cx + $b.x) ($curY + $b.y) "(((" $sunRay;
+            Set-BaseCell ($cx + $b.x + 4) ($curY + $b.y + 1) $symBananaHi $flowerYel;
+        }
+    }
 
     # Broad arching paddle leaves
     $angles = @(-2.75, -2.25, -1.75, -1.35, -0.85, -0.35);
@@ -3553,19 +3580,18 @@ function Grow-Apple {
         Render-Frame $n;
         Grow-Delay 20;
     }
-    # Place multiple fruits per cluster, drawn on top so leaves never hide them
-    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
-    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+    # Place apples spread across every cluster, drawn on top so leaves never hide them
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
         if (Test-Abort) { return; }
-        $nd = $nodes[$rng.Next(0, $nodes.Count)];
-        for ($f = 0; ($f -lt 2); $f++) {
-            $fx = $nd.X + $rng.Next(-2, 3);
-            $fy = $nd.Y + $rng.Next(-2, 1);
-            Set-BaseCell $fx $fy 'o' $fruitRed;
-            Set-BaseCell ($fx + 1) $fy '.' $fruitRedHi;
-        }
+        $nd = $nodes[$n];
+        $fr = $rng.NextDouble();
+        $ch = if ($fr -lt 0.6) { $symApple } elseif ($fr -lt 0.8) { $symAppleHi } else { '●' };
+        $fx = $nd.X + $rng.Next(-4, 5);
+        $fy = $nd.Y + $rng.Next(-3, 2);
+        Set-BaseCell $fx $fy $ch $fruitRed;
+        Set-BaseCell ($fx + 1) $fy $symAppleHi $fruitRedHi;
         Render-Frame $n;
-        Grow-Delay 10;
+        Grow-Delay 6;
     }
 
     for ($p = 0; ($p -lt 14); $p++) {
@@ -3662,19 +3688,18 @@ function Grow-Orange {
         Render-Frame $n;
         Grow-Delay 20;
     }
-    # Place multiple fruits per cluster, drawn on top so leaves never hide them
-    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
-    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+    # Place oranges spread across every cluster, drawn on top so leaves never hide them
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
         if (Test-Abort) { return; }
-        $nd = $nodes[$rng.Next(0, $nodes.Count)];
-        for ($f = 0; ($f -lt 2); $f++) {
-            $fx = $nd.X + $rng.Next(-2, 3);
-            $fy = $nd.Y + $rng.Next(-2, 1);
-            Set-BaseCell $fx $fy 'O' $fruitOrange;
-            Set-BaseCell ($fx + 1) $fy '.' $fruitOrangeHi;
-        }
+        $nd = $nodes[$n];
+        $fr = $rng.NextDouble();
+        $ch = if ($fr -lt 0.6) { $symOrange } elseif ($fr -lt 0.8) { $symOrangeHi } else { '●' };
+        $fx = $nd.X + $rng.Next(-4, 5);
+        $fy = $nd.Y + $rng.Next(-3, 2);
+        Set-BaseCell $fx $fy $ch $fruitOrange;
+        Set-BaseCell ($fx + 1) $fy $symOrangeHi $fruitOrangeHi;
         Render-Frame $n;
-        Grow-Delay 10;
+        Grow-Delay 6;
     }
 
     for ($p = 0; ($p -lt 14); $p++) {
@@ -3771,19 +3796,18 @@ function Grow-Pear {
         Render-Frame $n;
         Grow-Delay 20;
     }
-    # Place multiple fruits per cluster, drawn on top so leaves never hide them
-    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
-    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+    # Place pears spread across every cluster, drawn on top so leaves never hide them
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
         if (Test-Abort) { return; }
-        $nd = $nodes[$rng.Next(0, $nodes.Count)];
-        for ($f = 0; ($f -lt 2); $f++) {
-            $fx = $nd.X + $rng.Next(-2, 3);
-            $fy = $nd.Y + $rng.Next(-2, 1);
-            Set-BaseCell $fx $fy '0' $fruitOrange;
-            Set-BaseCell ($fx + 1) $fy '.' $fruitOrangeHi;
-        }
+        $nd = $nodes[$n];
+        $fr = $rng.NextDouble();
+        $ch = if ($fr -lt 0.6) { $symPear } elseif ($fr -lt 0.8) { $symPearHi } else { '●' };
+        $fx = $nd.X + $rng.Next(-4, 5);
+        $fy = $nd.Y + $rng.Next(-3, 2);
+        Set-BaseCell $fx $fy $ch $fruitOrange;
+        Set-BaseCell ($fx + 1) $fy $symPearHi $fruitOrangeHi;
         Render-Frame $n;
-        Grow-Delay 10;
+        Grow-Delay 6;
     }
 
     for ($p = 0; ($p -lt 14); $p++) {
@@ -3880,19 +3904,18 @@ function Grow-Plum {
         Render-Frame $n;
         Grow-Delay 20;
     }
-    # Place multiple fruits per cluster, drawn on top so leaves never hide them
-    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
-    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+    # Place plums spread across every cluster, drawn on top so leaves never hide them
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
         if (Test-Abort) { return; }
-        $nd = $nodes[$rng.Next(0, $nodes.Count)];
-        for ($f = 0; ($f -lt 2); $f++) {
-            $fx = $nd.X + $rng.Next(-2, 3);
-            $fy = $nd.Y + $rng.Next(-2, 1);
-            Set-BaseCell $fx $fy '@' $flowerMag;
-            Set-BaseCell ($fx + 1) $fy '.' $flowerPur;
-        }
+        $nd = $nodes[$n];
+        $fr = $rng.NextDouble();
+        $ch = if ($fr -lt 0.6) { $symPlum } elseif ($fr -lt 0.8) { $symPlumHi } else { '●' };
+        $fx = $nd.X + $rng.Next(-4, 5);
+        $fy = $nd.Y + $rng.Next(-3, 2);
+        Set-BaseCell $fx $fy $ch $fruitRed;
+        Set-BaseCell ($fx + 1) $fy $symPlumHi $fruitRedHi;
         Render-Frame $n;
-        Grow-Delay 10;
+        Grow-Delay 6;
     }
 
     for ($p = 0; ($p -lt 14); $p++) {
@@ -3989,19 +4012,18 @@ function Grow-Lemon {
         Render-Frame $n;
         Grow-Delay 20;
     }
-    # Place multiple fruits per cluster, drawn on top so leaves never hide them
-    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
-    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+    # Place lemons spread across every cluster, drawn on top so leaves never hide them
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
         if (Test-Abort) { return; }
-        $nd = $nodes[$rng.Next(0, $nodes.Count)];
-        for ($f = 0; ($f -lt 2); $f++) {
-            $fx = $nd.X + $rng.Next(-2, 3);
-            $fy = $nd.Y + $rng.Next(-2, 1);
-            Set-BaseCell $fx $fy 'O' $flowerYel;
-            Set-BaseCell ($fx + 1) $fy '.' $sunflY;
-        }
+        $nd = $nodes[$n];
+        $fr = $rng.NextDouble();
+        $ch = if ($fr -lt 0.6) { $symLemon } elseif ($fr -lt 0.8) { $symLemonHi } else { '◆' };
+        $fx = $nd.X + $rng.Next(-4, 5);
+        $fy = $nd.Y + $rng.Next(-3, 2);
+        Set-BaseCell $fx $fy $ch $flowerYel;
+        Set-BaseCell ($fx + 1) $fy $symLemonHi $sunflY;
         Render-Frame $n;
-        Grow-Delay 10;
+        Grow-Delay 6;
     }
 
     for ($p = 0; ($p -lt 14); $p++) {
@@ -4098,19 +4120,18 @@ function Grow-Peach {
         Render-Frame $n;
         Grow-Delay 20;
     }
-    # Place multiple fruits per cluster, drawn on top so leaves never hide them
-    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
-    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+    # Place peaches spread across every cluster, drawn on top so leaves never hide them
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
         if (Test-Abort) { return; }
-        $nd = $nodes[$rng.Next(0, $nodes.Count)];
-        for ($f = 0; ($f -lt 2); $f++) {
-            $fx = $nd.X + $rng.Next(-2, 3);
-            $fy = $nd.Y + $rng.Next(-2, 1);
-            Set-BaseCell $fx $fy 'o' $flowerPink;
-            Set-BaseCell ($fx + 1) $fy '.' $fruitRedHi;
-        }
+        $nd = $nodes[$n];
+        $fr = $rng.NextDouble();
+        $ch = if ($fr -lt 0.6) { $symPeach } elseif ($fr -lt 0.8) { $symPeachHi } else { '●' };
+        $fx = $nd.X + $rng.Next(-4, 5);
+        $fy = $nd.Y + $rng.Next(-3, 2);
+        Set-BaseCell $fx $fy $ch $flowerPink;
+        Set-BaseCell ($fx + 1) $fy $symPeachHi $fruitRedHi;
         Render-Frame $n;
-        Grow-Delay 10;
+        Grow-Delay 6;
     }
 
     for ($p = 0; ($p -lt 14); $p++) {
