@@ -472,7 +472,7 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 
 ## Terminal scripts and games
 
-A collection of interactive, Catppuccin-themed terminal apps and games, written in pure PowerShell. They use 24-bit ANSI escape sequences and zero-flicker grid rendering. They live in [`Scripts/`](Scripts) and `install.ps1` copies them to `C:\Users\YOU\Scripts`.
+A collection of interactive, Catppuccin-themed terminal apps and games, written in PowerShell (`aquarium`, `cmatrix` and `stars` also use a small inline C# helper for faster drawing, with a pure PowerShell fallback). They use 24-bit ANSI escape sequences and zero-flicker grid rendering. They live in [`Scripts/`](Scripts) and `install.ps1` copies them to `C:\Users\YOU\Scripts`.
 
 <div align="center">
 <img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in a Komorebi Grid layout running the launcher and terminal games"/>
@@ -623,6 +623,40 @@ In game and on the Game Over screen:
 | `M` | Back to the mode menu (Game Over screen) |
 | `Q` | Quit to the terminal |
 
+### `picopark.ps1`: co-op puzzle platformer
+
+Two cats tied together by a rope have to grab the key and meet at the door. There are **24 stages** with spike pits, walls, spring pads and button-operated bridges. Play with two people on one keyboard, or solo by switching cats.
+
+```powershell
+& "$HOME\Scripts\picopark.ps1"
+& "$HOME\Scripts\picopark.ps1" -Players 1p -GameMode speedrun -Level 12
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Players` | `2p`, `1p` |
+| `-GameMode` | `standard`, `speedrun` (shows a timer), `zen` (rope `+2`, spikes bounce you) |
+| `-Level` | `1`; up to `24` |
+
+| Menu key | Action |
+| :--- | :--- |
+| `1` / `2` or `Left` / `Right` | Choose co-op or solo |
+| `M` | Cycle game mode |
+| `Up` / `Down` or `L` | Choose stage |
+| `Enter` / `Space` | Start |
+| `Q` / `Esc` | Quit |
+
+| Game key | Action |
+| :--- | :--- |
+| `A` / `D`, `W` | Move and jump (cat 1) |
+| `Left` / `Right`, `Up` | Move and jump (cat 2) |
+| `Tab` / `C` | Switch cats (solo, where either set of keys moves the active cat) |
+| `R` | Retry the stage |
+| `Esc` | Back to the menu |
+| `Q` | Quit |
+
+Your best time for each stage is saved in `.picopark_best.json` (Zen runs don't count).
+
 ### `sysmon.ps1`: real-time system monitor
 
 A lightweight dashboard with Unicode progress meters and scrolling sparkline history graphs.
@@ -677,16 +711,144 @@ A cellular automaton where cells live, die or are born each generation depending
 
 ### `clock.ps1`: block clock
 
-An oversized, centered block clock with **Pomodoro**, **stopwatch**, **countdown** and **world time** modes. Defaults to Lavender (`#B4BEFE`). Add `-Seconds` to show `HH:mm:ss`.
+A large, centered clock with **Pomodoro**, **stopwatch**, **countdown** and **world time** features, three digit fonts and a progress bar. Timers keep running when you switch views, and the clock view shows the ones still running. The terminal beeps when a Pomodoro phase or countdown ends.
+
+```powershell
+& "$HOME\Scripts\clock.ps1" -Seconds -Font slim -Color teal
+& "$HOME\Scripts\clock.ps1" -PomodoroMinutes 50 -BreakMinutes 10
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Color` | `lavender`, `rosewater`, `teal`, `mauve`, `sapphire`, `peach`, `green`, `yellow`, `text` |
+| `-Font` | `block`, `slim`, `outline` |
+| `-PomodoroMinutes` / `-BreakMinutes` | `25` / `5` |
+| `-WorldZone` | `UTC`, `"New York"`, `London`, `Paris`, `Tokyo`, `Dubai` (the city `W` shows first) |
+| `-Seconds`, `-Hour12`, `-NoDate`, `-Blink`, `-Minimal` | Off unless added |
 
 | Key | Action |
 | :--- | :--- |
-| `C` | Cycle colors |
+| `P` / `K` / `N` | Pomodoro / stopwatch / countdown (press again to pause or resume) |
+| `X` | Back to the clock |
+| `Space` | Start / pause the current timer |
+| `R` | Reset the current timer |
+| `L` | Lap (stopwatch, shows the last 5 with split times) |
+| `Up` / `Down` | Pomodoro `±5` minutes, countdown `±1` minute |
+| `Left` / `Right` | Pomodoro `±1` minute |
+| `+` / `-` | Pomodoro or countdown `±1` minute |
+| `1` / `2` / `3` | Pomodoro presets: 25/5, 50/10, 90/15 |
+| `Tab` | Switch between focus and break |
+| `W` | Show the world clock and cycle cities |
+| `C` / `F` | Cycle color / font |
+| `S` / `T` | Seconds / 12 or 24 hour |
+| `D` / `G` / `B` | Date / progress bar / blinking colon |
+| `H` | Shortcut bar |
+| `M` | Zen mode (hide date, bar and shortcuts) |
 | `Q` / `Esc` | Quit |
 
-### `aquarium.ps1`, `donut.ps1` and `typing.ps1`
+### `aquarium.ps1`: animated aquarium
 
-* **`aquarium.ps1`**: an animated Catppuccin ASCII aquarium with fish feeding, bubbles and themes.
+An ASCII aquarium with solo fish and schools, jellyfish, a food-hunting crab, visiting sharks, kelp, bubbles and a day / night cycle. Larger windows also get a treasure chest and a castle.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-FishCount` | `12`; from `1` to `60` |
+| `-Theme` | `catppuccin`, `deepsea`, `coral`, `midnight`, `sunset`, `neon` |
+| `-Speed` | `1.0`; from `0.25` to `3.0` |
+| `-NoBackground`, `-NoHud` | Off unless added |
+
+| Key | Action |
+| :--- | :--- |
+| `F` / `D` | Add / remove a fish |
+| `V` | Add a school of fish |
+| `E` | Feed |
+| `B` | Burst of bubbles |
+| `S` | Call a shark |
+| `J` | Add a jellyfish (at 6 or more, clears them all) |
+| `C` | Cycle theme |
+| `N` | Time of day: auto, day, night |
+| `G` | Light rays and plankton on / off |
+| `K` / `H` | Background / status line on / off |
+| `Up` / `Down` or `+` / `-` | Faster / slower |
+| `Space` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+### `cmatrix.ps1`: Matrix digital rain
+
+Falling character streams with depth (near ones are brighter and faster). The status line hides after a few seconds and returns when you press a control key.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Color` | `green`, `lavender`, `teal`, `sapphire`, `mauve`, `rosewater`, `red`, `gold`, `rainbow` |
+| `-Charset` | `mixed`, `katakana`, `binary`, `hex`, `ascii` |
+| `-Density` | `6`; from `1` to `10` |
+| `-Speed` | `45` ms per frame, `10` to `150` (lower is faster) |
+| `-NoHud` | Off unless added |
+
+| Key | Action |
+| :--- | :--- |
+| `Up` / `Down` or `+` / `-` | More / less density |
+| `Right` / `Left` | Faster / slower |
+| `C` / `G` | Cycle color / character set |
+| `H` | Pin the status line |
+| `R` | Reset |
+| `Space` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+### `pipes.ps1`: growing pipes
+
+Colorful pipes that wrap around the screen edges and never overlap. The screen clears when it gets too full.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Color` | `rainbow`, `mix`, `fire`, `ocean`, `lavender`, `teal`, `sapphire`, `mauve`, `rosewater`, `green`, `peach` |
+| `-Style` | `rounded`, `heavy`, `double`, `block`, `ascii` |
+| `-Density` | `6`; from `1` to `10` |
+| `-Pipes` | `0` (follow density), or an exact count up to `500` |
+| `-Speed` | `30` ms per frame, `5` to `150` (lower is faster) |
+| `-Trail` | `0` (pipes stay), or keep the last N cells, up to `500` |
+| `-Fill` | `55`% of the screen before a reset (when trails are off), `10` to `95` |
+| `-Curve` | `18`% chance to turn at each step, `0` to `100` |
+| `-NoHud` | Off unless added |
+
+| Key | Action |
+| :--- | :--- |
+| `Right` / `Left` or `]` / `[` | More / less density |
+| `1` – `9`, `0` | Set density 1 to 10 |
+| `Up` / `Down` or `+` / `-` | Faster / slower |
+| `C` / `S` | Cycle color / style |
+| `T` | Cycle trail length: off, 24, 64, 160 |
+| `R` / `H` | Reset / status line |
+| `Space` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+### `stars.ps1`: warp-speed starfield
+
+A 3D starfield with steering, hyperdrive, warp trails, shooting stars and a twinkling backdrop.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Stars` | `0` (auto, scales with the window), up to `3000` |
+| `-Speed` | `1.0`; from `0.25` to `4.0` |
+| `-Palette` | `aurora`, `ocean`, `rose`, `ember`, `mono`, `rainbow` |
+| `-NoBackdrop`, `-NoHud` | Off unless added |
+
+| Key | Action |
+| :--- | :--- |
+| `Up` / `Down` | Faster / slower |
+| `Left` / `Right`, `PgUp` / `PgDn` | Steer |
+| `Home` or `0` | Re-center |
+| `Space` | Hyperdrive on / off |
+| `[` / `]` or `-` / `+` | Fewer / more stars |
+| `W` | Trails: off, auto, long |
+| `C` | Cycle palette |
+| `B` | Backdrop on / off |
+| `H` | Pin the status line |
+| `P` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+### `donut.ps1` and `typing.ps1`
+
 * **`typing.ps1`**: a typing speed (WPM) and accuracy test. Your personal best is saved in `.typing_pb.json`.
 * **`donut.ps1`**: a spinning 3D ASCII torus with adjustable speed and color cycling.
 
@@ -738,7 +900,7 @@ Copy-Item .\Scripts\*.ps1 "$env:USERPROFILE\Scripts\"
 Get-ChildItem "$env:USERPROFILE\Scripts\*.ps1" | Unblock-File
 ```
 
-> Your high scores (`.snake_hs.json`, `.tetris_hs.json`, `.breakout_hs.json`, `.highway_hs.json`) and typing best (`.typing_pb.json`) are saved next to the scripts. They are in `.gitignore` so they stay private.
+> Your high scores (`.snake_hs.json`, `.tetris_hs.json`, `.breakout_hs.json`, `.highway_hs.json`) typing best (`.typing_pb.json`) and Pico Park times (`.picopark_best.json`) are saved next to the scripts. They belong in `.gitignore` so they stay private.
 
 ### Script troubleshooting
 
