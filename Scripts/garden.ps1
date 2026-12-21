@@ -944,9 +944,15 @@ function Render-Frame([int]$tick) {
         $ci = Get-Category $typeIdx;
         $pos = [Array]::IndexOf($catLists[$ci], $typeOrder[$typeIdx]) + 1;
         $info = " $($catNames[$ci]) > $tName $pos/$($catLists[$ci].Count) | $($leafOrder[$colorIdx]) | $tLabel | $wName | wind $wName2 | grow $gName | flora $($script:floraLevel)$loopTag";
-        $keys = "   M menu  N decorate  A all decos  Z no decos  1-4 group  T/P/X plant  C color  D time  E weather  W wind  G growth  F flora  R regrow  L loop  K bg  H hide  Q quit";
-        if (($info + $keys).Length -ge $w) { $keys = "  M menu  N decorate"; }
-        if (($info + $keys).Length -ge $w) { $keys = ""; }
+        $info = " I=keys |" + $info;
+        $keys = "";
+        foreach ($hint in @(
+            "   M menu  T/P plant  N decorate  A/Z all/no decos  R regrow  C color  D time  E weather  W wind  G growth  F flora  L loop  K bg  H hide  Q quit",
+            "   M menu  T/P plant  N decorate  A/Z all/no decos  R regrow  L loop  Q quit",
+            "   M menu  N decorate  A/Z decos  Q quit",
+            "  M menu  Q quit")) {
+            if (($info.Length + $hint.Length) -lt $w) { $keys = $hint; break; }
+        }
         if ($info.Length -ge $w) { $info = $info.Substring(0, ($w - 1)); }
         [void]$sbo.Append("$esc[$h;1H$($script:hudBg)$hudHi$info$hudDim$keys$esc[K$reset");
     } else {
@@ -1072,6 +1078,8 @@ function Process-Key($k) {
         'RightArrow' { Step-Plant 1; return "regrow"; }
         'LeftArrow'  { Step-Plant -1; return "regrow"; }
         'M'      { return (Show-Menu); }
+        'I'      { return (Show-Help); }
+        'F1'     { return (Show-Help); }
         'N'      { if ((Get-Category $script:typeIdx) -le 1) { return (Show-Decor); } return "none"; }
         { @("A", "Z") -contains $_ } {
             if ((Get-Category $script:typeIdx) -gt 1) { return "none"; }
@@ -4949,6 +4957,21 @@ function Show-Decor {
         if ($key -match '^NumPad([1-9])$') { $i = [int]$Matches[1] - 1; }
         if (($i -ge 0) -and ($i -lt $list.Count)) { $script:deco[$list[$i]] = -not $script:deco[$list[$i]]; }
     }
+    return (Update-Same);
+}
+
+# full list of shortcuts; any key returns to the same tree
+function Show-Help {
+    $rows = @(
+        "M          plant menu", "1-4        jump to Trees / Fruit / House / Flowers", "T P arrows next / previous plant",
+        "X          random plant", "R          regrow", "N          choose decorations", "A / Z      add all / remove all decorations",
+        "C          leaf color", "D          day / night", "E          weather", "W          wind", "G          growth speed",
+        "F          amount of flowers", "L          loop (slideshow)", "K          background", "H          hide bottom bar", "Q / Esc    quit");
+    $out = "$reset$esc[2J$esc[1;3H$($grass)SHORTCUTS$reset";
+    for ($i = 0; $i -lt $rows.Count; $i++) { $out += "$esc[$($i + 3);3H$hudHi$($rows[$i])$reset"; }
+    $out += "$esc[$($rows.Count + 4);3H$($hudDim)press any key to go back$reset";
+    [Console]::Write($out);
+    [void][Console]::ReadKey($true);
     return (Update-Same);
 }
 
