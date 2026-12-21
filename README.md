@@ -713,22 +713,42 @@ It refreshes automatically every 10 minutes and keeps the last forecast on scree
 
 ### `life.ps1`: Conway's Game of Life
 
-A cellular automaton where cells live, die or are born each generation depending on their 8 neighbors.
+A cellular automaton where cells live, die or are born each generation depending on their 8 neighbors:
+
+* A live cell with 2 or 3 live neighbors survives
+* An empty cell with exactly 3 live neighbors comes alive
+* Every other cell dies or stays empty
+
+The edges wrap around. Press `H` in the game for a live help panel that explains the rules and what is happening right now.
+
+* **Status bar:** state (running, paused, still, loop or empty), generation, population with trend and history graph, board fill, step delay, cursor position and theme
+* **Cell colors:** newborn cells are white and cells that just died leave a fading shade
+* **Loop detection:** shows when the board stops changing, or repeats with a cycle of up to 60 generations
+
+```powershell
+& "$HOME\Scripts\life.ps1" -Color mauve -Density 0.3
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Color` | `teal`, `mauve`, `green`, `peach`, `lavender`, `sapphire` |
+| `-Density` | `0.25`, the share of cells alive in a random board (`0` to `1`) |
 
 | Key | Action |
 | :--- | :--- |
-| `Arrow Keys` | Move the cursor |
-| `Enter` | Toggle the cell under the cursor |
-| `1` | Spawn a **Glider** |
-| `2` | Spawn a **Pulsar** |
-| `3` | Spawn a **Gosper Glider Gun** |
+| `H` / `F1` / `?` | Show / hide the help panel |
 | `Space` | Start / pause the simulation |
 | `N` | Step one generation |
-| `R` | Randomize the grid |
-| `X` | Clear the grid |
+| `Arrow Keys` | Move the cursor |
+| `Enter` | Toggle the cell under the cursor |
+| `1` / `2` / `3` | Spawn a **Glider** / **Pulsar** / **Gosper Glider Gun** |
+| `4` / `5` / `6` | Spawn a **Spaceship** / **R-pentomino** / **Acorn** |
+| `R` / `X` | Randomize / clear the grid |
+| `T` | Newborn colors and trails on / off |
 | `C` | Cycle color theme |
 | `+` / `-` | Faster / slower |
-| `Q` / `Esc` | Quit |
+| `Q` | Quit |
+| `Esc` | Close the help panel, or quit if it is closed |
 
 ### `clock.ps1`: block clock
 
