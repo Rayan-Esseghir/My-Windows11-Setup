@@ -472,7 +472,7 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 
 ## Terminal scripts and games
 
-A collection of interactive, Catppuccin-themed terminal apps and games, written in PowerShell (`aquarium`, `cmatrix` and `stars` also use a small inline C# helper for faster drawing, with a pure PowerShell fallback). They use 24-bit ANSI escape sequences and zero-flicker grid rendering. They live in [`Scripts/`](Scripts) and `install.ps1` copies them to `C:\Users\YOU\Scripts`.
+A collection of interactive, Catppuccin-themed terminal apps and games, written in PowerShell (some use inline C# for faster drawing: `aquarium`, `cmatrix` and `stars` have a pure PowerShell fallback, while `donut`, `fire` and `lavat` rely on the C# renderer). They use 24-bit ANSI escape sequences and zero-flicker grid rendering. They live in [`Scripts/`](Scripts) and `install.ps1` copies them to `C:\Users\YOU\Scripts`.
 
 <div align="center">
 <img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in a Komorebi Grid layout running the launcher and terminal games"/>
@@ -659,36 +659,57 @@ Your best time for each stage is saved in `.picopark_best.json` (Zen runs don't 
 
 ### `sysmon.ps1`: real-time system monitor
 
-A lightweight dashboard with Unicode progress meters and scrolling sparkline history graphs.
+A dashboard with Unicode progress meters, sparkline history graphs and a process list.
 
-* **CPU:** live usage % from a .NET `PerformanceCounter` (WMI fallback), color-coded bar and sparkline
-* **Memory:** used / total GB, percentage meter and sparkline
-* **Storage (`C:`):** used / total capacity and usage bar
-* **Network:** live `NET DOWN` and `NET UP` in B/s, KB/s or MB/s, with auto-scaling sparklines
-* **System info:** hostname, CPU model, uptime (days / hours / minutes) and a live clock
+* **CPU:** total usage with a color-coded bar and history, plus a per-core strip
+* **Memory:** used / total GB, percentage meter and history
+* **Storage:** used / total capacity for every fixed drive
+* **Network:** live download and upload rates (B/s, KB/s or MB/s) with auto-scaling graphs
+* **Processes:** PID, CPU %, memory and name, sorted by CPU or memory (shown when the window has room)
+* **System info:** computer name, CPU model, uptime and a clock
+
+```powershell
+& "$HOME\Scripts\sysmon.ps1" -IntervalMs 500
+```
+
+`-IntervalMs` sets the refresh rate: `1000` by default, from `250` to `5000`.
 
 | Key | Action |
 | :--- | :--- |
-| `Up Arrow` | Refresh faster (`-250ms`, minimum `250ms`) |
-| `Down Arrow` | Refresh slower (`+250ms`, maximum `5000ms`) |
+| `Up` / `Down` | Refresh faster / slower, in 250 ms steps |
+| `C` / `M` | Sort processes by CPU / memory |
+| `Space` | Pause / resume |
 | `Q` / `Esc` | Quit |
 
 ### `weather.ps1`: terminal weather forecast
 
-An ASCII-art dashboard powered by the Open-Meteo geocoding and forecast APIs. **No API key needed**, and it defaults to **Algiers**.
+An animated ASCII-art dashboard powered by the Open-Meteo geocoding, forecast and air quality APIs. **No API key needed**, and it defaults to **Algiers**.
 
-* **Current conditions:** temperature, feels-like, dew point, humidity, cloud cover, pressure (`hPa`), wind speed with a 16-point compass direction, gusts, and day / night ASCII art
-* **Daily highlights:** sunrise, sunset, color-coded max UV index and total precipitation (`mm`)
-* **Upcoming hours:** a 3-hour strip over the next 18 hours with condition, temperature and rain chance
-* **5-day outlook:** min / max temperature, rain chance, max wind and UV index
+* **Current conditions:** temperature, feels-like, dew point, humidity, cloud cover, pressure, wind direction, speed and gusts
+* **Daily highlights:** sunrise, sunset, max UV index, total precipitation and a practical tip
+* **Air quality:** European AQI, PM2.5, PM10 and dust
+* **Next 24 hours:** temperature and rain chance graphs
+* **5-day outlook:** condition, min / max temperature bars and rain chance
+
+It refreshes automatically every 10 minutes and keeps the last forecast on screen if a refresh fails.
+
+```powershell
+& "$HOME\Scripts\weather.ps1" -City London -Fahrenheit
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-City` | `Algiers`, or any city name |
+| `-Fahrenheit` | Off unless added (switches to °F and mph) |
 
 | Key | Action |
 | :--- | :--- |
 | `R` | Refresh the current city |
-| `C` | Enter and switch to another city |
+| `C` | Enter another city |
+| `U` | Switch between °C and °F |
 | `Q` / `Esc` | Quit |
 
-> It needs an internet connection to reach `open-meteo.com`. If a city isn't found, press `C` and type its English name (e.g. `Algiers`, `London`, `Tokyo`).
+> It needs an internet connection to reach `open-meteo.com`, and a window of about **76 columns × 29 rows**. If a city isn't found, press `C` and type its English name.
 
 ### `life.ps1`: Conway's Game of Life
 
@@ -847,19 +868,66 @@ A 3D starfield with steering, hyperdrive, warp trails, shooting stars and a twin
 | `P` | Pause / resume |
 | `Q` / `Esc` | Quit |
 
-### `donut.ps1` and `typing.ps1`
+### `donut.ps1`: spinning 3D shapes
 
-* **`typing.ps1`**: a typing speed (WPM) and accuracy test. Your personal best is saved in `.typing_pb.json`.
-* **`donut.ps1`**: a spinning 3D ASCII torus with adjustable speed and color cycling.
+A shaded 3D renderer with five shapes: donut, planet, goat, knot and cube.
 
-`donut.ps1` keys:
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Shape` | `donut`, `planet`, `goat`, `knot`, `cube` |
+| `-Color` | `mauve`, `teal`, `peach`, `lavender`, `red`, `green`, `yellow`, `rainbow` |
+| `-Speed` | `1.0`; from `0.25` to `3.0` |
 
 | Key | Action |
 | :--- | :--- |
-| `Up` / `Down` or `+` / `-` | Rotation speed (`0.25x` to `3.00x`) |
-| `C` | Cycle Catppuccin color |
+| `S` / `C` | Cycle shape / color |
+| `Up` / `Down` or `+` / `-` | Faster / slower |
 | `Space` | Pause / resume |
 | `Q` / `Esc` | Quit |
+
+The planet and goat keep some of their own colors whatever theme you pick, except in `rainbow`.
+
+### `fire.ps1`: truecolor fire
+
+Flames with rising embers, adjustable height and wind, and an auto show mode.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Palette` | `fire`, `ice`, `plasma`, `toxic`, `royal` |
+| `-Speed` | `30` ms per frame, `10` to `120` (lower is faster) |
+
+| Key | Action |
+| :--- | :--- |
+| `C` | Cycle palette |
+| `A` | Auto show: random gusts, bursts and palette changes |
+| `Up` / `Down` | Taller / shorter flames |
+| `Left` / `Right` | Wind (`0` to calm it) |
+| `B` | Burst |
+| `Space` | Pause / resume |
+| `H` | Hide / show the status bar |
+| `Q` / `Esc` | Quit |
+
+### `lavat.ps1`: lava lamp
+
+Blobs of wax that heat up, rise, cool and sink. Themes: Sunset, Nebula, Ocean, Matcha, Magma, Mono and Rainbow.
+
+| Option | Values |
+| :--- | :--- |
+| `-Blobs` | `8` by default, from `2` to `24` |
+| `-Fps` | `30` by default, from `10` to `60` |
+
+| Key | Action |
+| :--- | :--- |
+| `C` | Cycle theme |
+| `+` / `-` | Add / remove a blob |
+| `Up` / `Down` | Faster / slower |
+| `Space` | Pause / resume |
+| `H` | Hide / show the status bar |
+| `Q` / `Esc` | Quit |
+
+### `typing.ps1`: typing test
+
+A typing speed (WPM) and accuracy test. Your personal best is saved in `.typing_pb.json`.
 
 ### The global `launcher` command
 

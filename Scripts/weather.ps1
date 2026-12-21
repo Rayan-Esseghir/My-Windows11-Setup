@@ -1,253 +1,225 @@
 ﻿param(
-    [string]$City = "Algiers"
+    [string]$City = "Algiers",
+    [switch]$Fahrenheit
 )
 
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $esc = [char]27
 $reset = "$esc[0m"
-$yellow   = "$esc[38;2;249;226;175m"
-$sapphire = "$esc[38;2;116;199;236m"
-$teal     = "$esc[38;2;148;226;213m"
-$mauve    = "$esc[38;2;203;166;247m"
-$peach    = "$esc[38;2;250;179;135m"
-$green    = "$esc[38;2;166;227;161m"
-$red      = "$esc[38;2;243;139;168m"
-$text     = "$esc[38;2;205;214;244m"
-$subtext  = "$esc[38;2;166;173;200m"
-$dim      = "$esc[38;2;88;91;112m"
+function RGB($r, $g, $b) { "$esc[38;2;$r;$g;${b}m" }
+$yellow = RGB 249 226 175; $sapphire = RGB 116 199 236; $teal = RGB 148 226 213
+$mauve  = RGB 203 166 247; $peach    = RGB 250 179 135; $green = RGB 166 227 161
+$red    = RGB 243 139 168; $text     = RGB 205 214 244; $subtext = RGB 166 173 200
+$dim    = RGB 88 91 112;   $blue     = RGB 137 180 250
+$useF = [bool]$Fahrenheit
+$refreshMinutes = 10
 
 function Get-WindCompass([double]$deg) {
-    $dirs = @("N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW")
-    [int]$idx = [int][Math]::Round((($deg % 360) / 22.5)) % 16
-    return $dirs[$idx]
+    $dirs = "N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"
+    $dirs[[int][Math]::Round(($deg % 360) / 22.5) % 16]
 }
 
-function Get-WeatherArt([int]$code, [int]$isDay = 1) {
-    if ($code -eq 0) {
-        if ($isDay -eq 0) {
-            return @{
-                Desc = "Clear Night"; Short = "Clear"; Color = $mauve
-                Art = @(
-                    "     _.._    ",
-                    "   .' .-'`   ",
-                    "  /  /       ",
-                    "  |  |       ",
-                    "   \ '.__    "
-                )
-            }
-        }
-        return @{
-            Desc = "Clear Sky"; Short = "Clear"; Color = $yellow
-            Art = @(
-                "    \   /    ",
-                "     .-.     ",
-                "  - (   ) -  ",
-                "     `-'     ",
-                "    /   \    "
-            )
-        }
-    } elseif ($code -in 1, 2) {
-        return @{
-            Desc = if ($code -eq 1) { "Mainly Clear" } else { "Partly Cloudy" }
-            Short = "Pt.Cloudy"; Color = $yellow
-            Art = @(
-                "   \  /      ",
-                " _ /`"`".-.    ",
-                "   \_(   ).  ",
-                "   /(___(__) ",
-                "             "
-            )
-        }
-    } elseif ($code -in 3, 45, 48) {
-        return @{
-            Desc = if ($code -eq 3) { "Overcast" } else { "Fog / Mist" }
-            Short = if ($code -eq 3) { "Overcast" } else { "Foggy" }
-            Color = $subtext
-            Art = @(
-                "             ",
-                "     .--.    ",
-                "  .-(    ).  ",
-                " (___.__)__) ",
-                "             "
-            )
-        }
-    } elseif ($code -in 51, 53, 55, 56, 57) {
-        return @{
-            Desc = "Drizzle"; Short = "Drizzle"; Color = $teal
-            Art = @(
-                "     .--.    ",
-                "  .-(    ).  ",
-                " (___.__)__) ",
-                "   '  '  '   ",
-                "  '  '  '    "
-            )
-        }
-    } elseif ($code -in 61, 63, 65, 66, 67, 80, 81, 82) {
-        return @{
-            Desc = if ($code -in 65, 82) { "Heavy Rain" } else { "Rain Showers" }
-            Short = "Rain"; Color = $sapphire
-            Art = @(
-                "     .--.    ",
-                "  .-(    ).  ",
-                " (___.__)__) ",
-                "  ' ' ' ' '  ",
-                " ' ' ' ' '   "
-            )
-        }
-    } elseif ($code -in 71, 73, 75, 77, 85, 86) {
-        return @{
-            Desc = "Snowfall"; Short = "Snow"; Color = $teal
-            Art = @(
-                "     .--.    ",
-                "  .-(    ).  ",
-                " (___.__)__) ",
-                "  *  *  *  * ",
-                " *  *  *  *  "
-            )
-        }
-    } else {
-        return @{
-            Desc = "Thunderstorm"; Short = "Storm"; Color = $red
-            Art = @(
-                "     .--.    ",
-                "  .-(    ).  ",
-                " (___.__)__) ",
-                "    /_ /_    ",
-                "   /  /      "
-            )
-        }
+# Colour follows how warm it actually feels
+function Get-TempColor([double]$t) {
+    if ($useF) { $t = ($t - 32) / 1.8 }
+    if ($t -lt 5) { $blue } elseif ($t -lt 14) { $sapphire } elseif ($t -lt 20) { $teal }
+    elseif ($t -lt 26) { $green } elseif ($t -lt 31) { $yellow } elseif ($t -lt 36) { $peach } else { $red }
+}
+
+function Get-Sky([int]$code, [int]$isDay = 1) {
+    if     ($code -eq 0)  { if ($isDay) { $k="sun";  $d="Clear Sky";    $col=$yellow } else { $k="moon"; $d="Clear Night"; $col=$mauve } }
+    elseif ($code -le 2)  { $k="partly"; $d=@("Mainly Clear","Partly Cloudy")[$code-1]; $col=$yellow; if (-not $isDay) { $col=$mauve } }
+    elseif ($code -eq 3)  { $k="cloud";  $d="Overcast";       $col=$subtext }
+    elseif ($code -le 48) { $k="fog";    $d="Fog";            $col=$subtext }
+    elseif ($code -le 57) { $k="drizzle";$d="Drizzle";        $col=$teal }
+    elseif ($code -in 66,67) { $k="rain";$d="Freezing Rain";  $col=$blue }
+    elseif ($code -in 65,82) { $k="rain";$d="Heavy Rain";     $col=$blue }
+    elseif ($code -le 67) { $k="rain";   $d="Rain";           $col=$sapphire }
+    elseif ($code -le 77) { $k="snow";   $d="Snowfall";       $col=$text }
+    elseif ($code -le 82) { $k="rain";   $d="Rain Showers";   $col=$sapphire }
+    elseif ($code -le 86) { $k="snow";   $d="Snow Showers";   $col=$text }
+    else                  { $k="storm";  $d="Thunderstorm";   $col=$red }
+    @{ Kind=$k; Desc=$d; Color=$col }
+}
+
+# Five rows, 13 columns, animated by frame number
+function Get-Art([string]$kind, [int]$f) {
+    $cloud = "     .--.    ", "  .-(    ).  ", " (___.__)__) "
+    $p = $f % 2
+    switch ($kind) {
+        "sun"     { if ($p) { "    \   /    ","     .-.     ","  - (   ) -  ","     ``-'     ","    /   \    " }
+                    else    { "      |      ","   `` .-. '   ","  - (   ) -  ","   . ``-' .   ","      |      " } }
+        "moon"    { $s = @("*","+",".")[$f % 3]
+                    "     _.._  $s ","   .' .-'``   ","  /  /    $s  ","  |  |       ","   \ '.__    " }
+        "partly"  { "   \  /      ",' _ /"".-.    ',"   \_(   ).  ","   /(___(__) ","             " }
+        "cloud"   { $pad = " " * $p; "             ", "$pad    .--.    ", "$pad .-(    ).  ", "$pad(___.__)__) ", "             " }
+        "fog"     { if ($p) { "             "," _ - _ - _ - ","  _ - _ - _  "," _ - _ - _ - ","             " }
+                    else    { "             ","  _ - _ - _  "," _ - _ - _ - ","  _ - _ - _  ","             " } }
+        "drizzle" { $cloud; @("   '  '  '   ","  '  '  '    ")[$p]; @("  '  '  '    ","   '  '  '   ")[$p] }
+        "rain"    { $cloud; @("  / / / / /  "," / / / / /   ")[$p]; @(" / / / / /   ","  / / / / /  ")[$p] }
+        "snow"    { $cloud; @("  *  .  *  . "," .  *  .  *  ")[$p]; @(" .  *  .  *  ","  *  .  *  . ")[$p] }
+        "storm"   { $cloud; if ($f % 4 -eq 0) { "    /_ /_    ","   /  /      " } else { "  ' ' ' ' '  "," ' ' ' ' '   " } }
     }
 }
 
-function Fetch-Weather([string]$queryCity) {
-    $encCity = [uri]::EscapeDataString($queryCity)
-    $geoUrl = "https://geocoding-api.open-meteo.com/v1/search?name=$encCity&count=1&language=en&format=json"
-    $geo = Invoke-RestMethod -Uri $geoUrl -TimeoutSec 10
-    if (-not $geo.results -or $geo.results.Count -eq 0) {
-        throw "City '$queryCity' not found."
+function Get-Spark($values, [double]$min, [double]$max) {
+    $blocks = [char[]](0x2581..0x2588)
+    $span = [Math]::Max($max - $min, 0.001)
+    foreach ($v in $values) {
+        $i = [int][Math]::Floor((([double]$v - $min) / $span) * 7.999)
+        [string]$blocks[[Math]::Max(0, [Math]::Min(7, $i))] * 2
     }
+}
+
+function Get-Forecast([string]$query) {
+    $enc = [uri]::EscapeDataString($query)
+    $geo = Invoke-RestMethod "https://geocoding-api.open-meteo.com/v1/search?name=$enc&count=1&language=en&format=json" -TimeoutSec 10
+    if (-not $geo.results) { throw "City '$query' not found." }
     $loc = $geo.results[0]
-    $lat = $loc.latitude
-    $lon = $loc.longitude
-
-    $curVars   = "temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m"
-    $hourVars  = "temperature_2m,precipitation_probability,weather_code"
-    $dailyVars = "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max"
-
-    $wxUrl = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=$curVars&hourly=$hourVars&daily=$dailyVars&timezone=auto&forecast_days=6"
-    $wx = Invoke-RestMethod -Uri $wxUrl -TimeoutSec 10
-    return @{ Location = $loc; Data = $wx }
+    $pos = "latitude=$($loc.latitude)&longitude=$($loc.longitude)&timezone=auto"
+    $units = ""; if ($useF) { $units = "&temperature_unit=fahrenheit&wind_speed_unit=mph" }
+    $cur = "temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m"
+    $hourly = "temperature_2m,precipitation_probability,weather_code,is_day"
+    $daily = "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max"
+    $wx = Invoke-RestMethod "https://api.open-meteo.com/v1/forecast?$pos&current=$cur&hourly=$hourly&daily=$daily&forecast_days=6$units" -TimeoutSec 10
+    $air = $null
+    try { $air = (Invoke-RestMethod "https://air-quality-api.open-meteo.com/v1/air-quality?$pos&current=european_aqi,pm2_5,pm10,dust" -TimeoutSec 8).current } catch { }
+    @{ Loc = $loc; Wx = $wx; Air = $air; At = Get-Date }
 }
 
-[Console]::Write("$esc[?25l$esc[2J")
+function Show-Dashboard($res, [string]$status) {
+    $loc = $res.Loc; $cur = $res.Wx.current; $hr = $res.Wx.hourly; $day = $res.Wx.daily; $air = $res.Air
+    $u = "$([char]0x00B0)C"; $spd = "km/h"
+    if ($useF) { $u = "$([char]0x00B0)F"; $spd = "mph" }
+    $rule = $dim + ([string][char]0x2500 * 74)
+    $sky = Get-Sky $cur.weather_code $cur.is_day
+    $place = (@($loc.name, $loc.admin1, $loc.country) | Where-Object { $_ } | Select-Object -Unique) -join ", "
+
+    $uv = [double]$day.uv_index_max[0]
+    $uvCol = if ($uv -ge 8) { $red } elseif ($uv -ge 5) { $peach } else { $green }
+    $airLine = "${subtext}Air quality: unavailable"
+    if ($air -and $null -ne $air.european_aqi) {
+        $a = $air.european_aqi
+        if     ($a -le 20) { $an="Good";      $ac=$green }  elseif ($a -le 40)  { $an="Fair";      $ac=$teal }
+        elseif ($a -le 60) { $an="Moderate";  $ac=$yellow } elseif ($a -le 80)  { $an="Poor";      $ac=$peach }
+        elseif ($a -le 100){ $an="Very Poor"; $ac=$red }    else                { $an="Extreme";   $ac=$mauve }
+        $airLine = "${subtext}Air: $ac$an ($a)  ${subtext}PM2.5: $text$($air.pm2_5)  ${subtext}PM10: $text$($air.pm10)  ${subtext}Dust: $text$($air.dust)"
+    }
+
+    # One practical tip, most urgent first
+    $rainToday = $day.precipitation_probability_max[0]
+    $tip = if     ($sky.Kind -eq "storm") { "Storm around: stay indoors if you can." }
+           elseif ($rainToday -ge 60)     { "Take an umbrella today." }
+           elseif ($air -and $air.european_aqi -gt 80) { "Air is bad: go easy outdoors." }
+           elseif ($uv -ge 6 -and $cur.is_day) { "Strong sun: wear sunscreen." }
+           else { "Nothing to worry about. Enjoy your day." }
+
+    $info = @(
+        "$(Get-TempColor $cur.temperature_2m)$($cur.temperature_2m)$u  ${subtext}feels $(Get-TempColor $cur.apparent_temperature)$($cur.apparent_temperature)$u   $($sky.Color)$($sky.Desc)",
+        "${subtext}Humidity: $text$($cur.relative_humidity_2m)%  ${subtext}Dew: $text$($cur.dew_point_2m)$u  ${subtext}Clouds: $text$($cur.cloud_cover)%",
+        "${subtext}Wind: $text$($cur.wind_speed_10m) $spd $(Get-WindCompass $cur.wind_direction_10m) ${subtext}(gusts $($cur.wind_gusts_10m))  $text$($cur.surface_pressure) hPa",
+        "${subtext}Sun: $yellow$(([datetime]$day.sunrise[0]).ToString('HH:mm')) $dim-> $peach$(([datetime]$day.sunset[0]).ToString('HH:mm'))  ${subtext}UV: $uvCol$uv  ${subtext}Rain: $sapphire$($day.precipitation_sum[0]) mm",
+        $airLine
+    )
+    $now = [datetime]$cur.time
+    $start = 0
+    while ($start -lt $hr.time.Count - 25 -and [datetime]$hr.time[$start] -le $now) { $start++ }
+    $temps = $hr.temperature_2m[$start..($start+23)]
+    $rains = $hr.precipitation_probability[$start..($start+23)]
+    $m = $temps | Measure-Object -Minimum -Maximum
+    $tempBar = ""; $i = 0
+    foreach ($b in (Get-Spark $temps $m.Minimum $m.Maximum)) { $tempBar += (Get-TempColor $temps[$i]) + $b; $i++ }
+    $rainBar = $sapphire + ((Get-Spark $rains 0 100) -join "")
+    $hours = ""
+    for ($i = 0; $i -lt 24; $i += 4) { $hours += ([datetime]$hr.time[$start+$i]).ToString("HH:mm").PadRight(8) }
+
+    $lines = @(
+        "",
+        "${mauve}WEATHER $dim| $text$place  $dim$($now.ToString('ddd HH:mm')) $($res.Wx.timezone_abbreviation)",
+        $rule, ""
+    )
+    $lines += $info | ForEach-Object { (" " * 16) + $_ }
+    $lines += "", "$green> $text$tip", "", "${teal}NEXT 24 HOURS", $rule,
+        "${subtext}Temp  $tempBar  $(Get-TempColor $m.Maximum)$([Math]::Round($m.Maximum,1))$u high",
+        "${subtext}Rain  $rainBar  $sapphire$(($rains | Measure-Object -Maximum).Maximum)% peak",
+        "$dim      $hours", "", "${teal}5-DAY OUTLOOK", $rule
+
+    $lo = ($day.temperature_2m_min[1..5] | Measure-Object -Minimum).Minimum
+    $hi = ($day.temperature_2m_max[1..5] | Measure-Object -Maximum).Maximum
+    $scale = 18 / [Math]::Max($hi - $lo, 1)
+    for ($d = 1; $d -le 5; $d++) {
+        $s = Get-Sky $day.weather_code[$d]
+        $min = $day.temperature_2m_min[$d]; $max = $day.temperature_2m_max[$d]
+        $left = [int](($min - $lo) * $scale); $len = [Math]::Max(1, [int](($max - $min) * $scale))
+        $bar = (" " * $left) + (Get-TempColor $max) + ([string][char]0x2501 * $len) + (" " * [Math]::Max(0, 19 - $left - $len))
+        $lines += "$text{0,-11}{1}{2,-14}{3}{4,5:N1} {5} {6}{7,5:N1}  {8}{9,3}% rain" -f `
+            ([datetime]$day.time[$d]).ToString("ddd dd"), $s.Color, $s.Desc, (Get-TempColor $min), $min, $bar,
+            (Get-TempColor $max), $max, $sapphire, $day.precipitation_probability_max[$d]
+    }
+    $lines += "", "$dim[R] Refresh  [C] City  [U] $([char]0x00B0)C/$([char]0x00B0)F  [Q] Quit", "$dim$status"
+
+    $out = "$esc[H"
+    foreach ($l in $lines) { $out += "  $l$reset$esc[K`n" }
+    [Console]::Write("$out$esc[J")
+}
+
+function Show-Art($res, [int]$frame) {
+    $sky = Get-Sky $res.Wx.current.weather_code $res.Wx.current.is_day
+    $art = @(Get-Art $sky.Kind $frame)
+    $out = ""
+    for ($i = 0; $i -lt 5; $i++) { $out += "$esc[$(5+$i);3H$($sky.Color)$($art[$i])$reset" }
+    [Console]::Write($out)
+}
+
+$res = $null
+$reload = $true
+$frame = 0
+$status = ""
+$nextFetch = Get-Date
+[Console]::Write("$esc[?1049h$esc[?25l$esc[2J")
 try {
     while ($true) {
-        [Console]::Write("$esc[2J$esc[2;3H$teal Fetching detailed forecast for $text$City$teal...$reset")
-        try {
-            $res = Fetch-Weather $City
-            $loc = $res.Location
-            $cur = $res.Data.current
-            $hr  = $res.Data.hourly
-            $day = $res.Data.daily
-            $info = Get-WeatherArt ([int]$cur.weather_code) ([int]$cur.is_day)
-            $windDir = Get-WindCompass ([double]$cur.wind_direction_10m)
-
-            [Console]::Write("$esc[2J")
-            $sb = New-Object System.Text.StringBuilder
-            $region = if ($loc.admin1) { "$($loc.admin1), $($loc.country)" } else { "$($loc.country)" }
-            $place = "$($loc.name), $region"
-            $elevStr = if ($null -ne $loc.elevation) { " | Elev: $($loc.elevation)m" } else { "" }
-            [void]$sb.Append("$esc[2;3H$mauve WEATHER $dim| $text$place $dim($($loc.latitude), $($loc.longitude)$elevStr)$reset")
-            [void]$sb.Append("$esc[3;3H$dim" + ("-" * 74) + "$reset")
-
-            # ASCII Art + Core Current Metrics
-            for ($i = 0; $i -lt 5; $i++) {
-                [int]$r = 5 + $i
-                [void]$sb.Append("$esc[$r;3H$($info.Color)$($info.Art[$i])$reset")
-            }
-
-            $sunrise = ([datetime]::Parse($day.sunrise[0])).ToString("HH:mm")
-            $sunset  = ([datetime]::Parse($day.sunset[0])).ToString("HH:mm")
-            $uvNow   = $day.uv_index_max[0]
-            $uvCol   = if ($uvNow -ge 8) { $red } elseif ($uvNow -ge 5) { $peach } else { $green }
-
-            [void]$sb.Append("$esc[5;19H$peach$($cur.temperature_2m) C  $subtext(Feels like $text$($cur.apparent_temperature) C$subtext)   $($info.Color)$($info.Desc)$reset")
-            [void]$sb.Append("$esc[6;19H$subtext Humidity: $text$($cur.relative_humidity_2m)%   $subtext Dew Point: $text$($cur.dew_point_2m) C   $subtext Clouds: $text$($cur.cloud_cover)%$reset")
-            [void]$sb.Append("$esc[7;19H$subtext Wind: $text$($cur.wind_speed_10m) km/h $windDir $subtext(Gusts $text$($cur.wind_gusts_10m) km/h$subtext)   $subtext Pressure: $text$($cur.surface_pressure) hPa$reset")
-            [void]$sb.Append("$esc[8;19H$subtext Sunrise: $yellow$sunrise   $subtext Sunset: $peach$sunset   $subtext Max UV: $uvCol$uvNow   $subtext Rain Today: $sapphire$($day.precipitation_sum[0]) mm$reset")
-            [void]$sb.Append("$esc[9;19H$dim Local Time: $($cur.time.Replace('T',' ')) ($($res.Data.timezone_abbreviation))$reset")
-
-            # Next Hours Strip (every 3 hours across next 18 hours)
-            [void]$sb.Append("$esc[11;3H$teal UPCOMING HOURS$reset")
-            [void]$sb.Append("$esc[12;3H$dim" + ("-" * 74) + "$reset")
-
-            $curIsoPrefix = $cur.time.Substring(0, 13)
-            [int]$startHrIdx = 0
-            for ($hi = 0; $hi -lt $hr.time.Count; $hi++) {
-                if ($hr.time[$hi].StartsWith($curIsoPrefix)) { $startHrIdx = $hi + 1; break }
-            }
-
-            $hrLineTime = "$esc[13;3H$subtext"
-            $hrLineCond = "$esc[14;3H"
-            $hrLineTemp = "$esc[15;3H$text"
-            $hrLineRain = "$esc[16;3H$sapphire"
-
-            for ($slot = 0; $slot -lt 6; $slot++) {
-                [int]$idx = $startHrIdx + ($slot * 3)
-                if ($idx -lt $hr.time.Count) {
-                    $hTime = ([datetime]::Parse($hr.time[$idx])).ToString("HH:mm")
-                    $hInfo = Get-WeatherArt ([int]$hr.weather_code[$idx]) 1
-                    $hTemp = "{0,4:N1}C" -f $hr.temperature_2m[$idx]
-                    $hRain = "Rain {0,2}%" -f $hr.precipitation_probability[$idx]
-
-                    $hrLineTime += $hTime.PadRight(12)
-                    $hrLineCond += "$($hInfo.Color)$($hInfo.Short.PadRight(12))"
-                    $hrLineTemp += "$text$($hTemp.PadRight(12))"
-                    $hrLineRain += "$sapphire$($hRain.PadRight(12))"
+        if ($reload -or (Get-Date) -ge $nextFetch) {
+            [Console]::Write("$esc[H$esc[K  ${teal}Fetching $text$City$teal...$reset")
+            try {
+                $res = Get-Forecast $City
+                $status = "Updated $($res.At.ToString('HH:mm')), auto-refresh every $refreshMinutes min"
+                $nextFetch = (Get-Date).AddMinutes($refreshMinutes)
+                [Console]::Write("$esc[2J")
+                Show-Dashboard $res $status
+            } catch {
+                $nextFetch = (Get-Date).AddMinutes(1)
+                $msg = $_.Exception.Message
+                [Console]::Write("$esc[2J")
+                if ($res) {
+                    # keep the last good forecast on screen
+                    $City = $res.Loc.name
+                    Show-Dashboard $res "${peach}Error: $msg (showing $($res.At.ToString('HH:mm')) data)"
+                } else {
+                    [Console]::Write("$esc[2;3H${peach}Error: $msg$esc[4;3H${subtext}[C] another city  [R] retry  [Q] quit$reset")
                 }
             }
-            [void]$sb.Append("$hrLineTime$reset")
-            [void]$sb.Append("$hrLineCond$reset")
-            [void]$sb.Append("$hrLineTemp$reset")
-            [void]$sb.Append("$hrLineRain$reset")
-
-            # 5-Day Forecast Table
-            [void]$sb.Append("$esc[18;3H$teal 5-DAY OUTLOOK$reset")
-            [void]$sb.Append("$esc[19;3H$dim" + ("-" * 74) + "$reset")
-
-            for ($d = 1; $d -le 5; $d++) {
-                [int]$row = 19 + $d
-                $dtObj = [datetime]::Parse($day.time[$d])
-                $dName = $dtObj.ToString("ddd, MMM dd")
-                $dInfo = Get-WeatherArt ([int]$day.weather_code[$d]) 1
-                $tMin  = "{0,4:N1}" -f $day.temperature_2m_min[$d]
-                $tMax  = "{0,4:N1}" -f $day.temperature_2m_max[$d]
-                $rainP = "{0,3}" -f $day.precipitation_probability_max[$d]
-                $wMax  = "{0,4:N0}" -f $day.wind_speed_10m_max[$d]
-                $dUv   = "{0,3:N1}" -f $day.uv_index_max[$d]
-                [void]$sb.Append("$esc[$row;3H$text$dName  $($dInfo.Color)$($dInfo.Desc.PadRight(14)) $sapphire$tMin C $dim-> $peach$tMax C  $subtext Rain:$sapphire$rainP%  $subtext Wind:$text$wMax km/h  $subtext UV:$yellow$dUv$reset")
-            }
-
-            [void]$sb.Append("$esc[26;3H$dim [R] Refresh   [C] Change City   [Q] Quit$reset")
-            [Console]::Write($sb.ToString())
-        } catch {
-            [Console]::Write("$esc[2J$esc[2;3H$peach Error: $($_.Exception.Message)$esc[4;3H$subtext Press [C] to enter another city, [R] to retry, or [Q] to quit.$reset")
+            $reload = $false
         }
 
-        while ($true) {
-            $k = [Console]::ReadKey($true)
-            if ($k.Key -eq 'Q' -or $k.Key -eq 'Escape') { return }
-            if ($k.Key -eq 'R') { break }
-            if ($k.Key -eq 'C') {
-                [Console]::Write("$esc[27;3H$esc[2K$esc[?25h$teal Enter city name: $text")
-                $newCity = [Console]::ReadLine()
-                [Console]::Write("$esc[?25l")
-                if (-not [string]::IsNullOrWhiteSpace($newCity)) {
-                    $City = $newCity.Trim()
+        if ($res) { Show-Art $res $frame; $frame = ($frame + 1) % 12 }
+        Start-Sleep -Milliseconds 350
+
+        if ([Console]::KeyAvailable) {
+            switch ([Console]::ReadKey($true).Key) {
+                { $_ -in 'Q','Escape' } { return }
+                'R' { $reload = $true }
+                'U' { $useF = -not $useF; $res = $null; $reload = $true }
+                'C' {
+                    [Console]::Write("$esc[2J$esc[2;3H$esc[?25h${teal}Enter city name: $text")
+                    $new = [Console]::ReadLine()
+                    [Console]::Write("$esc[?25l")
+                    if (-not [string]::IsNullOrWhiteSpace($new)) { $City = $new.Trim() }
+                    $reload = $true
                 }
-                break
             }
         }
     }
 } finally {
-    [Console]::Write("$esc[2J$esc[H$esc[?25h")
+    [Console]::Write("$reset$esc[?25h$esc[?1049l")
 }
