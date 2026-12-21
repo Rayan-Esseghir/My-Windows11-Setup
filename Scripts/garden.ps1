@@ -1,7 +1,7 @@
 ﻿param(
-    [ValidateSet("random", "oak", "bonsai", "pine", "palm", "willow", "desert", "bamboo", "baobab", "maple", "crystal", "cherry", "redwood", "mangrove", "wisteria", "cypress", "birch", "banyan", "jacaranda", "joshua", "dragonblood", "ginkgo", "olive", "eucalyptus", "cedar", "sycamore", "banana", "dogwood", "aspen", "spruce", "monkeypuzzle", "almond", "fig", "mahogany", "acacia", "poplar")]
+    [ValidateSet("random", "oak", "bonsai", "pine", "palm", "willow", "desert", "bamboo", "baobab", "maple", "crystal", "cherry", "redwood", "mangrove", "wisteria", "cypress", "birch", "banyan", "jacaranda", "joshua", "dragonblood", "ginkgo", "olive", "eucalyptus", "cedar", "sycamore", "banana", "dogwood", "aspen", "spruce", "monkeypuzzle", "almond", "fig", "mahogany", "acacia", "poplar", "apple", "orange", "pear", "plum", "lemon", "peach")]
     [string]$Type = "oak",
-    [ValidateSet("green", "sakura", "autumn", "lavender", "teal")]
+    [ValidateSet("green", "sakura", "autumn", "lavender", "teal", "citrus", "golden")]
     [string]$Color = "green",
     [ValidateSet("auto", "day", "night")]
     [string]$Time = "auto",           # auto = a full sunrise -> sunset -> moonrise cycle every 4 minutes
@@ -99,9 +99,10 @@ $typeOrder = @(
     "birch", "banyan", "jacaranda", "joshua", "dragonblood",
     "ginkgo", "olive", "eucalyptus", "cedar", "sycamore",
     "banana", "dogwood", "aspen", "spruce", "monkeypuzzle",
-    "almond", "fig", "mahogany", "acacia", "poplar"
+    "almond", "fig", "mahogany", "acacia", "poplar",
+    "apple", "orange", "pear", "plum", "lemon", "peach"
 );
-$leafOrder = @("green", "sakura", "autumn", "lavender", "teal");
+$leafOrder = @("green", "sakura", "autumn", "lavender", "teal", "citrus", "golden");
 
 $leafMain = @{
     "green"    = "$esc[38;2;166;227;161m";
@@ -109,6 +110,8 @@ $leafMain = @{
     "autumn"   = "$esc[38;2;250;179;135m";
     "lavender" = "$esc[38;2;180;190;254m";
     "teal"     = "$esc[38;2;148;226;213m";
+    "citrus"   = "$esc[38;2;180;240;120m";
+    "golden"   = "$esc[38;2;255;210;110m";
 };
 $leafDark = @{
     "green"    = "$esc[38;2;116;184;118m";
@@ -116,6 +119,8 @@ $leafDark = @{
     "autumn"   = "$esc[38;2;215;130;90m";
     "lavender" = "$esc[38;2;132;144;214m";
     "teal"     = "$esc[38;2;102;178;168m";
+    "citrus"   = "$esc[38;2;130;180;80m";
+    "golden"   = "$esc[38;2;220;160;60m";
 };
 $leafHi = @{
     "green"    = "$esc[38;2;202;245;196m";
@@ -123,6 +128,8 @@ $leafHi = @{
     "autumn"   = "$esc[38;2;249;226;175m";
     "lavender" = "$esc[38;2;215;222;255m";
     "teal"     = "$esc[38;2;195;248;240m";
+    "citrus"   = "$esc[38;2;235;255;170m";
+    "golden"   = "$esc[38;2;255;240;170m";
 };
 
 $rng        = New-Object -TypeName System.Random;
@@ -165,11 +172,29 @@ $cactusCol  = "$esc[38;2;120;205;140m";
 $cactusDark = "$esc[38;2;80;156;104m";
 $agaveCol   = "$esc[38;2;130;196;184m";
 $dryCol     = "$esc[38;2;176;142;92m";
+# planets
+$planetRed    = "$esc[38;2;220;90;90m";
+$planetRedHi  = "$esc[38;2;255;140;140m";
+$planetBlue   = "$esc[38;2;110;160;240m";
+$planetBlueHi = "$esc[38;2;170;210;255m";
+$planetGreen  = "$esc[38;2;130;200;130m";
+$planetGreenHi= "$esc[38;2;190;255;190m";
+$planetRing   = "$esc[38;2;220;200;150m";
+$planetNight  = "$esc[38;2;70;70;110m";
+# fruit
+$fruitRed     = "$esc[38;2;235;60;80m";
+$fruitRedHi   = "$esc[38;2;255;120;140m";
+$fruitOrange  = "$esc[38;2;255;150;70m";
+$fruitOrangeHi= "$esc[38;2;255;190;110m";
+$fruitLeaf    = "$esc[38;2;110;190;90m";
+# night flowers
+$nightBloom   = "$esc[38;2;200;140;255m";
+$nightGlow    = "$esc[38;2;230;180;255m";
 $sandyTypes = @("desert", "baobab", "joshua", "dragonblood", "eucalyptus", "acacia", "palm");
 $floraLevels = @(0, 2, 5, 8, 10);
 $bloomCols  = @($flowerRed, $flowerYel, $flowerPur, $flowerPink, $flowerOrg, $flowerWhite, $flowerBlue, $flowerMag);
-$grassKinds = @("bloom", "bloom", "bloom", "bloom", "tulip", "tulip", "poppy", "bluebell", "lavender", "sunflower", "rose", "fern", "fern", "mushroom", "tallgrass", "tallgrass", "tallgrass");
-$sandKinds  = @("cactus", "cactus", "agave", "agave", "shrub", "shrub", "desertflower", "desertflower", "stones");
+$grassKinds = @("bloom", "bloom", "bloom", "bloom", "tulip", "tulip", "poppy", "bluebell", "lavender", "sunflower", "rose", "fern", "fern", "mushroom", "tallgrass", "tallgrass", "tallgrass", "nightbloom", "nightbloom", "moonflower", "lunablossom", "ghostflower", "nightglow", "willowherb", "willowherb", "silverleaf", "silverleaf", "stargazer", "stargazer");
+$sandKinds  = @("cactus", "cactus", "agave", "agave", "shrub", "shrub", "desertflower", "desertflower", "stones", "suncup", "suncup", "sandbloom", "sandbloom", "dunecactus");
 
 $script:clk        = [System.Diagnostics.Stopwatch]::StartNew();
 $script:cycleMs    = 240000;
@@ -231,6 +256,7 @@ $script:vines      = New-Object -TypeName 'System.Collections.Generic.List[objec
 $script:flowers    = New-Object -TypeName 'System.Collections.Generic.List[object]';
 $script:clouds     = New-Object -TypeName 'System.Collections.Generic.List[object]';
 $script:stars      = New-Object -TypeName 'System.Collections.Generic.List[object]';
+$script:planets    = New-Object -TypeName 'System.Collections.Generic.List[object]';
 $script:waveRow    = -1;
 $script:waveLeft1  = 0;
 $script:waveLeft2  = 0;
@@ -352,6 +378,7 @@ function Init-Canvas {
     $script:occ.Clear();
     $script:clouds.Clear();
     $script:stars.Clear();
+    $script:planets.Clear();
     $script:birds.Clear();
     $script:flies.Clear();
     $script:shoot = $null;
@@ -698,6 +725,11 @@ function Render-Frame([int]$tick) {
 
     for ($f = 0; ($f -lt $script:flowers.Count); $f++) {
         $fl = $script:flowers[$f];
+        # Night plants only show at night
+        $isNightPlant = $null -ne $fl.Kind -and ($fl.Kind -eq "nightbloom" -or $fl.Kind -eq "moonflower" -or $fl.Kind -eq "lunablossom" -or $fl.Kind -eq "ghostflower" -or $fl.Kind -eq "nightglow" -or $fl.Kind -eq "willowherb" -or $fl.Kind -eq "stargazer" -or $fl.Kind -eq "silverleaf");
+        if ($isNightPlant -and ($nightness -le 0.5)) {
+            continue;
+        }
         $sway = if ($windActive -and ((($tick + $fl.Phase) -band 7) -ge 4)) { 1 } else { 0 };
         $fcol = if ($nightness -gt 0.6) { $flowerNight } else { $fl.Col };
         Set-AnimCell ($fl.X + $sway) $fl.Y $fl.Top $fcol;
@@ -899,7 +931,7 @@ function Build-Sky {
         });
     }
     $starCount = [Math]::Min(70, [int](($script:w * $script:h) / 60));
-    $sChars = @('*', '+', '.');
+    $sChars = @('*', '.');
     for ($i = 0; ($i -lt $starCount); $i++) {
         $script:stars.Add([PSCustomObject]@{
             X     = $rng.Next(2, ($script:w - 2));
@@ -1214,6 +1246,86 @@ function New-PlantCells([string]$kind) {
             for ($i = 0; ($i -lt ($hgt - 1)); $i++) { Add-C $cells 0 (-$i) '|' $reedCol; }
             $head = [PSCustomObject]@{ Dx = 0; Dy = (-$hgt); Ch = $(if ($rng.Next(0, 3) -eq 0) { '/' } else { '8' }); Col = $(if ($rng.Next(0, 3) -eq 0) { $reedCol } else { $cattailCol }) };
         }
+        # ---- night plants (open / brighten at night, close or fade by day) ----
+        "nightbloom" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '*'; Col = $nightBloom; Kind = "nightbloom" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells 1 0 '\' $grassDark;
+        }
+        "moonflower" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -3; Ch = '@'; Col = $nightGlow; Kind = "moonflower" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -1 0 '/' $grassDark;
+            Add-C $cells 1 0 '\' $grassDark;
+        }
+        "lunablossom" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = 'o'; Col = $nightBloom; Kind = "lunablossom" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -1 0 '(' $grassDark;
+            Add-C $cells 1 0 ')' $grassDark;
+        }
+        "ghostflower" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '.'; Col = $nightGlow; Kind = "ghostflower" };
+            Add-C $cells 0 0 '|' $grassDark;
+        }
+        "nightglow" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -3; Ch = '*'; Col = $nightGlow; Kind = "nightglow" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells 0 -1 '|' $grassDark;
+            Add-C $cells 1 -2 '*' $nightBloom;
+            Add-C $cells -1 -2 '*' $nightBloom;
+        }
+        "willowherb" {
+            $hgt = $rng.Next(3, 5);
+            for ($i = 0; ($i -lt $hgt); $i++) { Add-C $cells 0 (-$i) '|' $grassDark; }
+            $head = [PSCustomObject]@{ Dx = 0; Dy = (-$hgt); Ch = '+'; Col = $nightBloom; Kind = "willowherb" };
+        }
+        "silverleaf" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -1; Ch = '"'; Col = $lavLight; Kind = "silverleaf" };
+            Add-C $cells -1 0 ',' $lavLight;
+            Add-C $cells 0 0 '|' $lavCol;
+            Add-C $cells 1 0 ',' $lavLight;
+        }
+        "stargazer" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -3; Ch = '@'; Col = $nightGlow; Kind = "stargazer" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -1 0 '/' $grassDark;
+            Add-C $cells 1 0 '\' $grassDark;
+            Add-C $cells -1 -1 '.' $nightBloom;
+            Add-C $cells 1 -1 '.' $nightBloom;
+        }
+        # ---- desert day-bloomers ----
+        "suncup" {
+            $dc = @($flowerOrg, $flowerYel, $flowerPink);
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '*'; Col = $dc[$rng.Next(0, 3)] };
+            Add-C $cells 0 0 '|' $cactusDark;
+            Add-C $cells 1 0 '\' $cactusCol;
+        }
+        "sandbloom" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -1; Ch = 'o'; Col = $flowerPink };
+            Add-C $cells 0 0 ',' $dryCol;
+            Add-C $cells 1 0 '.' $stoneDark;
+        }
+        "dunecactus" {
+            for ($i = 0; ($i -le 2); $i++) { Add-C $cells 0 (-$i) '|' $cactusCol; }
+            Add-C $cells -1 -1 '(' $cactusDark;
+            Add-C $cells 1 -1 ')' $cactusDark;
+            if ($rng.Next(0, 2) -eq 0) { Add-C $cells 0 -3 '*' $flowerPink; }
+        }
+        # ---- water plants (pond rims and floating pads) ----
+        "cattail" {
+            $hgt = $rng.Next(3, 6);
+            for ($i = 0; ($i -lt $hgt); $i++) { Add-C $cells 0 (-$i) '|' $reedCol; }
+            $head = [PSCustomObject]@{ Dx = 0; Dy = (-$hgt); Ch = 'T'; Col = $cattailCol };
+            Add-C $cells -1 0 '[' $cattailCol;
+            Add-C $cells 1 0 ']' $cattailCol;
+        }
+        "lotus" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -1; Ch = '@'; Col = $flowerPink };
+            Add-C $cells -1 0 '(' $padDark;
+            Add-C $cells 0 0 '_' $padCol;
+            Add-C $cells 1 0 ')' $padDark;
+        }
     }
     if ($null -ne $head) {
         Add-C $cells $head.Dx $head.Dy ' ' "";
@@ -1285,12 +1397,13 @@ function Add-Pond([int]$by) {
     $rimX = @($x0, ($x0 + 1), ($x1 - 1), $x1, ($x0 + 3), ($x1 - 3));
     foreach ($rx in $rimX) {
         if ($rng.NextDouble() -lt 0.8) {
-            $pl = New-PlantCells "reed";
+            $kind = if ($rng.Next(0, 2) -eq 0) { "reed" } else { "cattail" };
+            $pl = New-PlantCells $kind;
             $okc = $true;
             foreach ($c in $pl.Cells) { if ((Get-BaseCh ($rx + $c[0]) ($by + $c[1])) -ne ' ') { $okc = $false; } }
             if ($okc) {
                 foreach ($c in $pl.Cells) { if ($c[2] -ne ' ') { Set-BaseCell ($rx + $c[0]) ($by + $c[1]) $c[2] $c[3]; } }
-                $script:flowers.Add([PSCustomObject]@{ X = ($rx + $pl.Head.Dx); Y = ($by + $pl.Head.Dy); Top = $pl.Head.Ch; Col = $pl.Head.Col; Phase = $rng.Next(0, 8) });
+                if ($null -ne $pl.Head) { $script:flowers.Add([PSCustomObject]@{ X = ($rx + $pl.Head.Dx); Y = ($by + $pl.Head.Dy); Top = $pl.Head.Ch; Col = $pl.Head.Col; Phase = $rng.Next(0, 8) }); }
             }
         }
     }
@@ -1303,6 +1416,11 @@ function Add-Pond([int]$by) {
         if (($rng.NextDouble() -lt 0.65) -and ((Get-BaseCh $lx $by) -eq ' ')) {
             $lc = if ($rng.Next(0, 2) -eq 0) { $flowerPink } else { $flowerWhite };
             Set-BaseCell $lx $by '*' $lc;
+            if (($rng.NextDouble() -lt 0.25)) {
+                $pl = New-PlantCells "lotus";
+                foreach ($c in $pl.Cells) { if ($c[2] -ne ' ') { Set-BaseCell ($lx + $c[0]) ($by + $c[1]) $c[2] $c[3]; } }
+                if ($null -ne $pl.Head) { Set-AnimCell ($lx + $pl.Head.Dx) ($by + $pl.Head.Dy) $pl.Head.Ch $pl.Head.Col; }
+            }
         }
         $lx += $rng.Next(4, 7);
     }
@@ -2208,6 +2326,20 @@ function Grow-Cherry {
         Render-Frame $n;
         Grow-Delay 20;
     }
+    # Cherries hanging among the blossoms
+    $cherryNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
+    for ($n = 0; ($n -lt $cherryNodes); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$rng.Next(0, $nodes.Count)];
+        for ($f = 0; ($f -lt 2); $f++) {
+            $fx = $nd.X + $rng.Next(-2, 3);
+            $fy = $nd.Y + $rng.Next(-2, 1);
+            Set-BaseCell $fx $fy 'O' $fruitRed;
+            Set-BaseCell ($fx + 1) $fy '.' $fruitRedHi;
+        }
+        Render-Frame $n;
+        Grow-Delay 10;
+    }
 
     for ($p = 0; ($p -lt 14); $p++) {
         $script:particles.Add([PSCustomObject]@{
@@ -2936,9 +3068,13 @@ function Grow-Banana {
         Grow-Delay 15;
     }
 
-    # Hanging bunch of yellow bananas
+    # Hanging bunches of yellow bananas
     Set-BaseText ($cx + 2) ($curY + 2) ")))" $flowerYel;
     Set-BaseText ($cx + 2) ($curY + 3) ")))" $sunRay;
+    Set-BaseText ($cx - 4) ($curY + 2) "(((" $flowerYel;
+    Set-BaseText ($cx - 4) ($curY + 3) "(((" $sunRay;
+    Set-BaseText ($cx - 1) ($curY - 1) ")))" $flowerYel;
+    Set-BaseText ($cx + 1) ($curY + 1) "(((" $sunRay;
 
     # Broad arching paddle leaves
     $angles = @(-2.75, -2.25, -1.75, -1.35, -0.85, -0.35);
@@ -3337,6 +3473,660 @@ function Grow-Poplar {
     Set-BaseCell $cx ($topY - 1) '^' $cHi;
 }
 
+# ---- Apple tree: trunk + branching canopy + red apples ----
+function Grow-Apple {
+    $cx    = [int]($script:w / 2);
+    $by    = ($script:h - 3);
+    $key   = $leafOrder[$colorIdx];
+    $cMain = $leafMain[$key];
+    $cDark = $leafDark[$key];
+    $cHi   = $leafHi[$key];
+
+    $gw = [Math]::Min(($script:w - 6), 62);
+    Populate-Meadow $cx $by $gw;
+    Set-BaseText ($cx - 5) $by ($cSlash + "_" + $cSlash + $sPipe3 + $cPipe + $cBack + "_" + $cBack) $barkDark;
+    Render-Frame 0;
+
+    $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
+    $curX   = $cx;
+    $curY   = ($by - 1);
+    for ($s = 0; ($s -lt $trunkH); $s++) {
+        if (Test-Abort) { return; }
+        $stepX = if (($s -band 1) -eq 0) { -1 } else { 0 };
+        $curX += $stepX;
+        Draw-TrunkSegment $curX $curY 4 $stepX;
+        $curY--;
+        Render-Frame $s;
+        Grow-Delay 15;
+    }
+
+    $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $nodes = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $dirs  = @(-1, 0, 1);
+    $boughL = [Math]::Max(9, [int]($script:h * 0.38));
+
+    for ($dIdx = 0; ($dIdx -lt $dirs.Count); $dIdx++) {
+        $tips.Add([PSCustomObject]@{
+            X     = ($curX + $dirs[$dIdx]);
+            Y     = $curY;
+            Life  = $boughL;
+            Dir   = $dirs[$dIdx];
+            Thick = 2;
+        });
+    }
+
+    while ($tips.Count -gt 0) {
+        if (Test-Abort) { return; }
+        for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
+            $t = $tips[$i];
+            $t.Life--;
+            if (($t.Life -le 0) -or ($t.Y -le 3)) {
+                $nodes.Add([PSCustomObject]@{ X = $t.X; Y = $t.Y });
+                $tips.RemoveAt($i);
+                continue;
+            }
+            $stepX = [Math]::Max(-1, [Math]::Min(1, ($t.Dir + $rng.Next(-1, 2))));
+            $t.X += $stepX;
+            $t.Y -= if ($rng.NextDouble() -lt 0.72) { 1 } else { 0 };
+            Draw-TrunkSegment $t.X $t.Y $t.Thick $stepX;
+
+            if (($t.Life -gt 3) -and ($tips.Count -lt 15) -and ($rng.NextDouble() -lt 0.24)) {
+                $tips.Add([PSCustomObject]@{
+                    X     = $t.X;
+                    Y     = $t.Y;
+                    Life  = [Math]::Max(3, [int]($t.Life * 0.76));
+                    Dir   = (-$t.Dir);
+                    Thick = 1;
+                });
+            }
+        }
+        Render-Frame 0;
+        Grow-Delay 15;
+    }
+
+    # Red apples hanging among the leaf clusters
+    # Draw all leaf clusters first so fruits stay visible on top
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$n];
+        Draw-LeafCluster $nd.X $nd.Y $rng.Next(6, 9) 3 $false $cMain $cDark $cHi;
+        Render-Frame $n;
+        Grow-Delay 20;
+    }
+    # Place multiple fruits per cluster, drawn on top so leaves never hide them
+    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
+    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$rng.Next(0, $nodes.Count)];
+        for ($f = 0; ($f -lt 2); $f++) {
+            $fx = $nd.X + $rng.Next(-2, 3);
+            $fy = $nd.Y + $rng.Next(-2, 1);
+            Set-BaseCell $fx $fy 'o' $fruitRed;
+            Set-BaseCell ($fx + 1) $fy '.' $fruitRedHi;
+        }
+        Render-Frame $n;
+        Grow-Delay 10;
+    }
+
+    for ($p = 0; ($p -lt 14); $p++) {
+        $script:particles.Add([PSCustomObject]@{
+            Kind  = "petal";
+            X     = [double]$rng.Next(3, ($script:w - 3));
+            Y     = [double]$rng.Next(2, ($script:h - 5));
+            VX    = (0.30 + ($rng.NextDouble() * 0.25));
+            VY    = (0.22 + ($rng.NextDouble() * 0.15));
+            Ch    = if (($p -band 1) -eq 0) { ',' } else { '*' };
+            Col   = if (($p -band 2) -eq 0) { $fruitRedHi } else { $fruitRed };
+            Phase = $rng.Next(0, 8);
+        });
+    }
+}
+
+# ---- Orange tree: orange fruit among green/citrus canopy ----
+function Grow-Orange {
+    $cx    = [int]($script:w / 2);
+    $by    = ($script:h - 3);
+    $key   = $leafOrder[$colorIdx];
+    $cMain = $leafMain[$key];
+    $cDark = $leafDark[$key];
+    $cHi   = $leafHi[$key];
+
+    $gw = [Math]::Min(($script:w - 6), 62);
+    Populate-Meadow $cx $by $gw;
+    Set-BaseText ($cx - 5) $by ($cSlash + "_" + $cSlash + $sPipe3 + $cPipe + $cBack + "_" + $cBack) $barkDark;
+    Render-Frame 0;
+
+    $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
+    $curX   = $cx;
+    $curY   = ($by - 1);
+    for ($s = 0; ($s -lt $trunkH); $s++) {
+        if (Test-Abort) { return; }
+        $stepX = if (($s -band 1) -eq 0) { -1 } else { 0 };
+        $curX += $stepX;
+        Draw-TrunkSegment $curX $curY 4 $stepX;
+        $curY--;
+        Render-Frame $s;
+        Grow-Delay 15;
+    }
+
+    $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $nodes = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $dirs  = @(-1, 0, 1);
+    $boughL = [Math]::Max(9, [int]($script:h * 0.38));
+
+    for ($dIdx = 0; ($dIdx -lt $dirs.Count); $dIdx++) {
+        $tips.Add([PSCustomObject]@{
+            X     = ($curX + $dirs[$dIdx]);
+            Y     = $curY;
+            Life  = $boughL;
+            Dir   = $dirs[$dIdx];
+            Thick = 2;
+        });
+    }
+
+    while ($tips.Count -gt 0) {
+        if (Test-Abort) { return; }
+        for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
+            $t = $tips[$i];
+            $t.Life--;
+            if (($t.Life -le 0) -or ($t.Y -le 3)) {
+                $nodes.Add([PSCustomObject]@{ X = $t.X; Y = $t.Y });
+                $tips.RemoveAt($i);
+                continue;
+            }
+            $stepX = [Math]::Max(-1, [Math]::Min(1, ($t.Dir + $rng.Next(-1, 2))));
+            $t.X += $stepX;
+            $t.Y -= if ($rng.NextDouble() -lt 0.72) { 1 } else { 0 };
+            Draw-TrunkSegment $t.X $t.Y $t.Thick $stepX;
+
+            if (($t.Life -gt 3) -and ($tips.Count -lt 15) -and ($rng.NextDouble() -lt 0.24)) {
+                $tips.Add([PSCustomObject]@{
+                    X     = $t.X;
+                    Y     = $t.Y;
+                    Life  = [Math]::Max(3, [int]($t.Life * 0.76));
+                    Dir   = (-$t.Dir);
+                    Thick = 1;
+                });
+            }
+        }
+        Render-Frame 0;
+        Grow-Delay 15;
+    }
+
+    # Oranges hanging among the leaf clusters
+    # Draw all leaf clusters first so fruits stay visible on top
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$n];
+        Draw-LeafCluster $nd.X $nd.Y $rng.Next(6, 9) 3 $false $cMain $cDark $cHi;
+        Render-Frame $n;
+        Grow-Delay 20;
+    }
+    # Place multiple fruits per cluster, drawn on top so leaves never hide them
+    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
+    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$rng.Next(0, $nodes.Count)];
+        for ($f = 0; ($f -lt 2); $f++) {
+            $fx = $nd.X + $rng.Next(-2, 3);
+            $fy = $nd.Y + $rng.Next(-2, 1);
+            Set-BaseCell $fx $fy 'O' $fruitOrange;
+            Set-BaseCell ($fx + 1) $fy '.' $fruitOrangeHi;
+        }
+        Render-Frame $n;
+        Grow-Delay 10;
+    }
+
+    for ($p = 0; ($p -lt 14); $p++) {
+        $script:particles.Add([PSCustomObject]@{
+            Kind  = "petal";
+            X     = [double]$rng.Next(3, ($script:w - 3));
+            Y     = [double]$rng.Next(2, ($script:h - 5));
+            VX    = (0.30 + ($rng.NextDouble() * 0.25));
+            VY    = (0.22 + ($rng.NextDouble() * 0.15));
+            Ch    = if (($p -band 1) -eq 0) { ',' } else { '*' };
+            Col   = if (($p -band 2) -eq 0) { $fruitOrangeHi } else { $fruitOrange };
+            Phase = $rng.Next(0, 8);
+        });
+    }
+}
+
+# ---- Pear tree: greenish-yellow pears ----
+function Grow-Pear {
+    $cx    = [int]($script:w / 2);
+    $by    = ($script:h - 3);
+    $key   = $leafOrder[$colorIdx];
+    $cMain = $leafMain[$key];
+    $cDark = $leafDark[$key];
+    $cHi   = $leafHi[$key];
+
+    $gw = [Math]::Min(($script:w - 6), 62);
+    Populate-Meadow $cx $by $gw;
+    Set-BaseText ($cx - 5) $by ($cSlash + "_" + $cSlash + $sPipe3 + $cPipe + $cBack + "_" + $cBack) $barkDark;
+    Render-Frame 0;
+
+    $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
+    $curX   = $cx;
+    $curY   = ($by - 1);
+    for ($s = 0; ($s -lt $trunkH); $s++) {
+        if (Test-Abort) { return; }
+        $stepX = if (($s -band 1) -eq 0) { -1 } else { 0 };
+        $curX += $stepX;
+        Draw-TrunkSegment $curX $curY 4 $stepX;
+        $curY--;
+        Render-Frame $s;
+        Grow-Delay 15;
+    }
+
+    $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $nodes = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $dirs  = @(-1, 0, 1);
+    $boughL = [Math]::Max(9, [int]($script:h * 0.38));
+
+    for ($dIdx = 0; ($dIdx -lt $dirs.Count); $dIdx++) {
+        $tips.Add([PSCustomObject]@{
+            X     = ($curX + $dirs[$dIdx]);
+            Y     = $curY;
+            Life  = $boughL;
+            Dir   = $dirs[$dIdx];
+            Thick = 2;
+        });
+    }
+
+    while ($tips.Count -gt 0) {
+        if (Test-Abort) { return; }
+        for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
+            $t = $tips[$i];
+            $t.Life--;
+            if (($t.Life -le 0) -or ($t.Y -le 3)) {
+                $nodes.Add([PSCustomObject]@{ X = $t.X; Y = $t.Y });
+                $tips.RemoveAt($i);
+                continue;
+            }
+            $stepX = [Math]::Max(-1, [Math]::Min(1, ($t.Dir + $rng.Next(-1, 2))));
+            $t.X += $stepX;
+            $t.Y -= if ($rng.NextDouble() -lt 0.72) { 1 } else { 0 };
+            Draw-TrunkSegment $t.X $t.Y $t.Thick $stepX;
+
+            if (($t.Life -gt 3) -and ($tips.Count -lt 15) -and ($rng.NextDouble() -lt 0.24)) {
+                $tips.Add([PSCustomObject]@{
+                    X     = $t.X;
+                    Y     = $t.Y;
+                    Life  = [Math]::Max(3, [int]($t.Life * 0.76));
+                    Dir   = (-$t.Dir);
+                    Thick = 1;
+                });
+            }
+        }
+        Render-Frame 0;
+        Grow-Delay 15;
+    }
+
+    # Pears hanging among the leaf clusters
+    # Draw all leaf clusters first so fruits stay visible on top
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$n];
+        Draw-LeafCluster $nd.X $nd.Y $rng.Next(6, 9) 3 $false $cMain $cDark $cHi;
+        Render-Frame $n;
+        Grow-Delay 20;
+    }
+    # Place multiple fruits per cluster, drawn on top so leaves never hide them
+    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
+    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$rng.Next(0, $nodes.Count)];
+        for ($f = 0; ($f -lt 2); $f++) {
+            $fx = $nd.X + $rng.Next(-2, 3);
+            $fy = $nd.Y + $rng.Next(-2, 1);
+            Set-BaseCell $fx $fy '0' $fruitOrange;
+            Set-BaseCell ($fx + 1) $fy '.' $fruitOrangeHi;
+        }
+        Render-Frame $n;
+        Grow-Delay 10;
+    }
+
+    for ($p = 0; ($p -lt 14); $p++) {
+        $script:particles.Add([PSCustomObject]@{
+            Kind  = "petal";
+            X     = [double]$rng.Next(3, ($script:w - 3));
+            Y     = [double]$rng.Next(2, ($script:h - 5));
+            VX    = (0.30 + ($rng.NextDouble() * 0.25));
+            VY    = (0.22 + ($rng.NextDouble() * 0.15));
+            Ch    = if (($p -band 1) -eq 0) { ',' } else { '*' };
+            Col   = if (($p -band 2) -eq 0) { $fruitOrangeHi } else { $fruitOrange };
+            Phase = $rng.Next(0, 8);
+        });
+    }
+}
+
+# ---- Plum tree: deep purple plums ----
+function Grow-Plum {
+    $cx    = [int]($script:w / 2);
+    $by    = ($script:h - 3);
+    $key   = $leafOrder[$colorIdx];
+    $cMain = $leafMain[$key];
+    $cDark = $leafDark[$key];
+    $cHi   = $leafHi[$key];
+
+    $gw = [Math]::Min(($script:w - 6), 62);
+    Populate-Meadow $cx $by $gw;
+    Set-BaseText ($cx - 5) $by ($cSlash + "_" + $cSlash + $sPipe3 + $cPipe + $cBack + "_" + $cBack) $barkDark;
+    Render-Frame 0;
+
+    $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
+    $curX   = $cx;
+    $curY   = ($by - 1);
+    for ($s = 0; ($s -lt $trunkH); $s++) {
+        if (Test-Abort) { return; }
+        $stepX = if (($s -band 1) -eq 0) { -1 } else { 0 };
+        $curX += $stepX;
+        Draw-TrunkSegment $curX $curY 4 $stepX;
+        $curY--;
+        Render-Frame $s;
+        Grow-Delay 15;
+    }
+
+    $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $nodes = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $dirs  = @(-1, 0, 1);
+    $boughL = [Math]::Max(9, [int]($script:h * 0.38));
+
+    for ($dIdx = 0; ($dIdx -lt $dirs.Count); $dIdx++) {
+        $tips.Add([PSCustomObject]@{
+            X     = ($curX + $dirs[$dIdx]);
+            Y     = $curY;
+            Life  = $boughL;
+            Dir   = $dirs[$dIdx];
+            Thick = 2;
+        });
+    }
+
+    while ($tips.Count -gt 0) {
+        if (Test-Abort) { return; }
+        for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
+            $t = $tips[$i];
+            $t.Life--;
+            if (($t.Life -le 0) -or ($t.Y -le 3)) {
+                $nodes.Add([PSCustomObject]@{ X = $t.X; Y = $t.Y });
+                $tips.RemoveAt($i);
+                continue;
+            }
+            $stepX = [Math]::Max(-1, [Math]::Min(1, ($t.Dir + $rng.Next(-1, 2))));
+            $t.X += $stepX;
+            $t.Y -= if ($rng.NextDouble() -lt 0.72) { 1 } else { 0 };
+            Draw-TrunkSegment $t.X $t.Y $t.Thick $stepX;
+
+            if (($t.Life -gt 3) -and ($tips.Count -lt 15) -and ($rng.NextDouble() -lt 0.24)) {
+                $tips.Add([PSCustomObject]@{
+                    X     = $t.X;
+                    Y     = $t.Y;
+                    Life  = [Math]::Max(3, [int]($t.Life * 0.76));
+                    Dir   = (-$t.Dir);
+                    Thick = 1;
+                });
+            }
+        }
+        Render-Frame 0;
+        Grow-Delay 15;
+    }
+
+    # Plums hanging among the leaf clusters
+    # Draw all leaf clusters first so fruits stay visible on top
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$n];
+        Draw-LeafCluster $nd.X $nd.Y $rng.Next(6, 9) 3 $false $cMain $cDark $cHi;
+        Render-Frame $n;
+        Grow-Delay 20;
+    }
+    # Place multiple fruits per cluster, drawn on top so leaves never hide them
+    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
+    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$rng.Next(0, $nodes.Count)];
+        for ($f = 0; ($f -lt 2); $f++) {
+            $fx = $nd.X + $rng.Next(-2, 3);
+            $fy = $nd.Y + $rng.Next(-2, 1);
+            Set-BaseCell $fx $fy '@' $flowerMag;
+            Set-BaseCell ($fx + 1) $fy '.' $flowerPur;
+        }
+        Render-Frame $n;
+        Grow-Delay 10;
+    }
+
+    for ($p = 0; ($p -lt 14); $p++) {
+        $script:particles.Add([PSCustomObject]@{
+            Kind  = "petal";
+            X     = [double]$rng.Next(3, ($script:w - 3));
+            Y     = [double]$rng.Next(2, ($script:h - 5));
+            VX    = (0.30 + ($rng.NextDouble() * 0.25));
+            VY    = (0.22 + ($rng.NextDouble() * 0.15));
+            Ch    = if (($p -band 1) -eq 0) { ',' } else { '*' };
+            Col   = if (($p -band 2) -eq 0) { $flowerMag } else { $flowerPur };
+            Phase = $rng.Next(0, 8);
+        });
+    }
+}
+
+# ---- Lemon tree: bright yellow lemons ----
+function Grow-Lemon {
+    $cx    = [int]($script:w / 2);
+    $by    = ($script:h - 3);
+    $key   = $leafOrder[$colorIdx];
+    $cMain = $leafMain[$key];
+    $cDark = $leafDark[$key];
+    $cHi   = $leafHi[$key];
+
+    $gw = [Math]::Min(($script:w - 6), 62);
+    Populate-Meadow $cx $by $gw;
+    Set-BaseText ($cx - 5) $by ($cSlash + "_" + $cSlash + $sPipe3 + $cPipe + $cBack + "_" + $cBack) $barkDark;
+    Render-Frame 0;
+
+    $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
+    $curX   = $cx;
+    $curY   = ($by - 1);
+    for ($s = 0; ($s -lt $trunkH); $s++) {
+        if (Test-Abort) { return; }
+        $stepX = if (($s -band 1) -eq 0) { -1 } else { 0 };
+        $curX += $stepX;
+        Draw-TrunkSegment $curX $curY 4 $stepX;
+        $curY--;
+        Render-Frame $s;
+        Grow-Delay 15;
+    }
+
+    $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $nodes = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $dirs  = @(-1, 0, 1);
+    $boughL = [Math]::Max(9, [int]($script:h * 0.38));
+
+    for ($dIdx = 0; ($dIdx -lt $dirs.Count); $dIdx++) {
+        $tips.Add([PSCustomObject]@{
+            X     = ($curX + $dirs[$dIdx]);
+            Y     = $curY;
+            Life  = $boughL;
+            Dir   = $dirs[$dIdx];
+            Thick = 2;
+        });
+    }
+
+    while ($tips.Count -gt 0) {
+        if (Test-Abort) { return; }
+        for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
+            $t = $tips[$i];
+            $t.Life--;
+            if (($t.Life -le 0) -or ($t.Y -le 3)) {
+                $nodes.Add([PSCustomObject]@{ X = $t.X; Y = $t.Y });
+                $tips.RemoveAt($i);
+                continue;
+            }
+            $stepX = [Math]::Max(-1, [Math]::Min(1, ($t.Dir + $rng.Next(-1, 2))));
+            $t.X += $stepX;
+            $t.Y -= if ($rng.NextDouble() -lt 0.72) { 1 } else { 0 };
+            Draw-TrunkSegment $t.X $t.Y $t.Thick $stepX;
+
+            if (($t.Life -gt 3) -and ($tips.Count -lt 15) -and ($rng.NextDouble() -lt 0.24)) {
+                $tips.Add([PSCustomObject]@{
+                    X     = $t.X;
+                    Y     = $t.Y;
+                    Life  = [Math]::Max(3, [int]($t.Life * 0.76));
+                    Dir   = (-$t.Dir);
+                    Thick = 1;
+                });
+            }
+        }
+        Render-Frame 0;
+        Grow-Delay 15;
+    }
+
+    # Lemons hanging among the leaf clusters
+    # Draw all leaf clusters first so fruits stay visible on top
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$n];
+        Draw-LeafCluster $nd.X $nd.Y $rng.Next(6, 9) 3 $false $cMain $cDark $cHi;
+        Render-Frame $n;
+        Grow-Delay 20;
+    }
+    # Place multiple fruits per cluster, drawn on top so leaves never hide them
+    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
+    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$rng.Next(0, $nodes.Count)];
+        for ($f = 0; ($f -lt 2); $f++) {
+            $fx = $nd.X + $rng.Next(-2, 3);
+            $fy = $nd.Y + $rng.Next(-2, 1);
+            Set-BaseCell $fx $fy 'O' $flowerYel;
+            Set-BaseCell ($fx + 1) $fy '.' $sunflY;
+        }
+        Render-Frame $n;
+        Grow-Delay 10;
+    }
+
+    for ($p = 0; ($p -lt 14); $p++) {
+        $script:particles.Add([PSCustomObject]@{
+            Kind  = "petal";
+            X     = [double]$rng.Next(3, ($script:w - 3));
+            Y     = [double]$rng.Next(2, ($script:h - 5));
+            VX    = (0.30 + ($rng.NextDouble() * 0.25));
+            VY    = (0.22 + ($rng.NextDouble() * 0.15));
+            Ch    = if (($p -band 1) -eq 0) { ',' } else { '*' };
+            Col   = if (($p -band 2) -eq 0) { $sunflY } else { $flowerYel };
+            Phase = $rng.Next(0, 8);
+        });
+    }
+}
+
+# ---- Peach tree: soft pink peaches ----
+function Grow-Peach {
+    $cx    = [int]($script:w / 2);
+    $by    = ($script:h - 3);
+    $key   = $leafOrder[$colorIdx];
+    $cMain = $leafMain[$key];
+    $cDark = $leafDark[$key];
+    $cHi   = $leafHi[$key];
+
+    $gw = [Math]::Min(($script:w - 6), 62);
+    Populate-Meadow $cx $by $gw;
+    Set-BaseText ($cx - 5) $by ($cSlash + "_" + $cSlash + $sPipe3 + $cPipe + $cBack + "_" + $cBack) $barkDark;
+    Render-Frame 0;
+
+    $trunkH = [Math]::Max(6, [int]($script:h * 0.28));
+    $curX   = $cx;
+    $curY   = ($by - 1);
+    for ($s = 0; ($s -lt $trunkH); $s++) {
+        if (Test-Abort) { return; }
+        $stepX = if (($s -band 1) -eq 0) { -1 } else { 0 };
+        $curX += $stepX;
+        Draw-TrunkSegment $curX $curY 4 $stepX;
+        $curY--;
+        Render-Frame $s;
+        Grow-Delay 15;
+    }
+
+    $tips  = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $nodes = New-Object -TypeName 'System.Collections.Generic.List[object]';
+    $dirs  = @(-1, 0, 1);
+    $boughL = [Math]::Max(9, [int]($script:h * 0.38));
+
+    for ($dIdx = 0; ($dIdx -lt $dirs.Count); $dIdx++) {
+        $tips.Add([PSCustomObject]@{
+            X     = ($curX + $dirs[$dIdx]);
+            Y     = $curY;
+            Life  = $boughL;
+            Dir   = $dirs[$dIdx];
+            Thick = 2;
+        });
+    }
+
+    while ($tips.Count -gt 0) {
+        if (Test-Abort) { return; }
+        for ($i = ($tips.Count - 1); ($i -ge 0); $i--) {
+            $t = $tips[$i];
+            $t.Life--;
+            if (($t.Life -le 0) -or ($t.Y -le 3)) {
+                $nodes.Add([PSCustomObject]@{ X = $t.X; Y = $t.Y });
+                $tips.RemoveAt($i);
+                continue;
+            }
+            $stepX = [Math]::Max(-1, [Math]::Min(1, ($t.Dir + $rng.Next(-1, 2))));
+            $t.X += $stepX;
+            $t.Y -= if ($rng.NextDouble() -lt 0.72) { 1 } else { 0 };
+            Draw-TrunkSegment $t.X $t.Y $t.Thick $stepX;
+
+            if (($t.Life -gt 3) -and ($tips.Count -lt 15) -and ($rng.NextDouble() -lt 0.24)) {
+                $tips.Add([PSCustomObject]@{
+                    X     = $t.X;
+                    Y     = $t.Y;
+                    Life  = [Math]::Max(3, [int]($t.Life * 0.76));
+                    Dir   = (-$t.Dir);
+                    Thick = 1;
+                });
+            }
+        }
+        Render-Frame 0;
+        Grow-Delay 15;
+    }
+
+    # Peaches hanging among the leaf clusters
+    # Draw all leaf clusters first so fruits stay visible on top
+    for ($n = 0; ($n -lt $nodes.Count); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$n];
+        Draw-LeafCluster $nd.X $nd.Y $rng.Next(6, 9) 3 $false $cMain $cDark $cHi;
+        Render-Frame $n;
+        Grow-Delay 20;
+    }
+    # Place multiple fruits per cluster, drawn on top so leaves never hide them
+    $fruitNodes = [Math]::Max(1, [int]($nodes.Count * 0.9));
+    for ($n = 0; ($n -lt $fruitNodes); $n++) {
+        if (Test-Abort) { return; }
+        $nd = $nodes[$rng.Next(0, $nodes.Count)];
+        for ($f = 0; ($f -lt 2); $f++) {
+            $fx = $nd.X + $rng.Next(-2, 3);
+            $fy = $nd.Y + $rng.Next(-2, 1);
+            Set-BaseCell $fx $fy 'o' $flowerPink;
+            Set-BaseCell ($fx + 1) $fy '.' $fruitRedHi;
+        }
+        Render-Frame $n;
+        Grow-Delay 10;
+    }
+
+    for ($p = 0; ($p -lt 14); $p++) {
+        $script:particles.Add([PSCustomObject]@{
+            Kind  = "petal";
+            X     = [double]$rng.Next(3, ($script:w - 3));
+            Y     = [double]$rng.Next(2, ($script:h - 5));
+            VX    = (0.30 + ($rng.NextDouble() * 0.25));
+            VY    = (0.22 + ($rng.NextDouble() * 0.15));
+            Ch    = if (($p -band 1) -eq 0) { ',' } else { '*' };
+            Col   = if (($p -band 2) -eq 0) { $fruitRedHi } else { $flowerPink };
+            Phase = $rng.Next(0, 8);
+        });
+    }
+}
+
 function Grow-Current {
     Init-Canvas;
     Build-Sky;
@@ -3381,6 +4171,12 @@ function Grow-Current {
             "mahogany"     { Grow-Mahogany; }
             "acacia"       { Grow-Acacia; }
             "poplar"       { Grow-Poplar; }
+            "apple"        { Grow-Apple; }
+            "orange"       { Grow-Orange; }
+            "pear"         { Grow-Pear; }
+            "plum"         { Grow-Plum; }
+            "lemon"        { Grow-Lemon; }
+            "peach"        { Grow-Peach; }
         }
         if ($script:pending -eq "") { Add-Flora; }
     } finally {
