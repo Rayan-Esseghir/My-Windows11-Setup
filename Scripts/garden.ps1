@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidateSet("random", "oak", "bonsai", "pine", "palm", "willow", "desert", "bamboo", "baobab", "maple", "crystal", "cherry", "redwood", "mangrove", "wisteria", "cypress", "birch", "banyan", "jacaranda", "joshua", "dragonblood", "ginkgo", "olive", "eucalyptus", "cedar", "sycamore", "banana", "dogwood", "aspen", "spruce", "monkeypuzzle", "almond", "fig", "mahogany", "acacia", "poplar", "apple", "orange", "pear", "plum", "lemon", "peach")]
+    [ValidateSet("random", "oak", "bonsai", "pine", "palm", "willow", "desert", "bamboo", "baobab", "maple", "crystal", "cherry", "redwood", "mangrove", "wisteria", "cypress", "birch", "banyan", "jacaranda", "joshua", "dragonblood", "ginkgo", "olive", "eucalyptus", "cedar", "sycamore", "banana", "dogwood", "aspen", "spruce", "monkeypuzzle", "almond", "fig", "mahogany", "acacia", "poplar", "apple", "orange", "pear", "plum", "lemon", "peach", "pothos", "spiderplant", "monstera", "fiddleleaf", "peace lily", "snake plant", "rubber plant", "zz plant", "jade", "aloe", "daffodil", "iris", "daisy", "marigold", "petunia", "zinnia", "hydrangea", "peony", "violet", "orchid")]
     [string]$Type = "oak",
     [ValidateSet("green", "sakura", "autumn", "lavender", "teal", "citrus", "golden")]
     [string]$Color = "green",
@@ -100,7 +100,7 @@ $typeOrder = @(
     "ginkgo", "olive", "eucalyptus", "cedar", "sycamore",
     "banana", "dogwood", "aspen", "spruce", "monkeypuzzle",
     "almond", "fig", "mahogany", "acacia", "poplar",
-    "apple", "orange", "pear", "plum", "lemon", "peach"
+    "apple", "orange", "pear", "plum", "lemon", "peach", "pothos", "spiderplant", "monstera", "fiddleleaf", "peace lily", "snake plant", "rubber plant", "zz plant", "jade", "aloe", "daffodil", "iris", "daisy", "marigold", "petunia", "zinnia", "hydrangea", "peony", "violet", "orchid"
 );
 $leafOrder = @("green", "sakura", "autumn", "lavender", "teal", "citrus", "golden");
 
@@ -207,10 +207,14 @@ $symBananaHi  = '●';
 # night flowers
 $nightBloom   = "$esc[38;2;200;140;255m";
 $nightGlow    = "$esc[38;2;230;180;255m";
+# house plant colors
+$houseGreen   = "$esc[38;2;140;200;120m";
+$houseDark    = "$esc[38;2;90;150;80m";
+$vineCol      = "$esc[38;2;100;160;100m";
 $sandyTypes = @("desert", "baobab", "joshua", "dragonblood", "eucalyptus", "acacia", "palm");
 $floraLevels = @(0, 2, 5, 8, 10);
 $bloomCols  = @($flowerRed, $flowerYel, $flowerPur, $flowerPink, $flowerOrg, $flowerWhite, $flowerBlue, $flowerMag);
-$grassKinds = @("bloom", "bloom", "bloom", "bloom", "tulip", "tulip", "poppy", "bluebell", "lavender", "sunflower", "rose", "fern", "fern", "mushroom", "tallgrass", "tallgrass", "tallgrass", "nightbloom", "nightbloom", "moonflower", "lunablossom", "ghostflower", "nightglow", "willowherb", "willowherb", "silverleaf", "silverleaf", "stargazer", "stargazer");
+$grassKinds = @("bloom", "bloom", "bloom", "bloom", "tulip", "tulip", "poppy", "bluebell", "lavender", "sunflower", "rose", "fern", "fern", "mushroom", "tallgrass", "tallgrass", "tallgrass", "nightbloom", "nightbloom", "moonflower", "lunablossom", "ghostflower", "nightglow", "willowherb", "willowherb", "silverleaf", "silverleaf", "stargazer", "stargazer", "daffodil", "iris", "daisy", "marigold", "petunia", "zinnia", "hydrangea", "peony", "violet", "orchid");
 $sandKinds  = @("cactus", "cactus", "agave", "agave", "shrub", "shrub", "desertflower", "desertflower", "stones", "suncup", "suncup", "sandbloom", "sandbloom", "dunecactus");
 
 $script:clk        = [System.Diagnostics.Stopwatch]::StartNew();
@@ -1342,6 +1346,152 @@ function New-PlantCells([string]$kind) {
             Add-C $cells -1 0 '(' $padDark;
             Add-C $cells 0 0 '_' $padCol;
             Add-C $cells 1 0 ')' $padDark;
+        }
+        "daffodil" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = 'Y'; Col = $flowerYel; Kind = "daffodil" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -2 -2 '(' $flowerOrg;
+            Add-C $cells -1 -2 ')' $flowerOrg;
+            Add-C $cells 1 -2 '(' $flowerOrg;
+            Add-C $cells 2 -2 ')' $flowerOrg;
+            Add-C $cells -1 -1 '(' $flowerOrg;
+            Add-C $cells 1 -1 ')' $flowerOrg;
+            Add-C $cells 0 -1 '@' $flowerOrg;
+        }
+        "iris" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -3; Ch = '|'; Col = $flowerPur; Kind = "iris" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -2 -1 '(' $flowerPur;
+            Add-C $cells -1 -1 ')' $flowerPur;
+            Add-C $cells 1 -1 '(' $flowerPur;
+            Add-C $cells 2 -1 ')' $flowerPur;
+            Add-C $cells -1 -3 '/' $flowerPur;
+            Add-C $cells 1 -3 '\' $flowerPur;
+        }
+        "daisy" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '@'; Col = $flowerOrg; Kind = "daisy" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -2 -2 '"' $flowerWhite;
+            Add-C $cells -1 -3 '"' $flowerWhite;
+            Add-C $cells 0 -3 '"' $flowerWhite;
+            Add-C $cells 1 -3 '"' $flowerWhite;
+            Add-C $cells 2 -2 '"' $flowerWhite;
+            Add-C $cells 2 -1 '"' $flowerWhite;
+            Add-C $cells 1 0 '"' $flowerWhite;
+            Add-C $cells 0 1 '"' $flowerWhite;
+            Add-C $cells -1 0 '"' $flowerWhite;
+            Add-C $cells -2 -1 '"' $flowerWhite;
+            Add-C $cells -1 -2 '.' $flowerOrg;
+            Add-C $cells 1 -2 '.' $flowerOrg;
+        }
+        "marigold" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -1; Ch = '&'; Col = $flowerYel; Kind = "marigold" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -2 -2 'o' $flowerOrg;
+            Add-C $cells -1 -3 'o' $flowerOrg;
+            Add-C $cells 0 -3 'o' $flowerOrg;
+            Add-C $cells 1 -3 'o' $flowerOrg;
+            Add-C $cells 2 -2 'o' $flowerOrg;
+            Add-C $cells 2 -1 'o' $flowerOrg;
+            Add-C $cells 1 0 'o' $flowerOrg;
+            Add-C $cells 0 1 'o' $flowerOrg;
+            Add-C $cells -1 0 'o' $flowerOrg;
+            Add-C $cells -2 -1 'o' $flowerOrg;
+            Add-C $cells -1 -1 '@' $flowerYel;
+            Add-C $cells 1 -1 '@' $flowerYel;
+        }
+        "petunia" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '@'; Col = $flowerMag; Kind = "petunia" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -2 -2 '(' $flowerMag;
+            Add-C $cells 2 -2 ')' $flowerMag;
+            Add-C $cells -1 -1 '/' $flowerMag;
+            Add-C $cells 1 -1 '\' $flowerMag;
+            Add-C $cells 0 -1 '@' $flowerMag;
+            Add-C $cells -1 0 'o' $flowerPur;
+            Add-C $cells 1 0 'o' $flowerPur;
+        }
+        "zinnia" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -3; Ch = '&'; Col = $flowerRed; Kind = "zinnia" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -2 -2 'o' $flowerPink;
+            Add-C $cells 2 -2 'o' $flowerPink;
+            Add-C $cells -2 0 'o' $flowerPink;
+            Add-C $cells 2 0 'o' $flowerPink;
+            Add-C $cells -1 -3 '.' $flowerRed;
+            Add-C $cells 0 -3 '.' $flowerRed;
+            Add-C $cells 1 -3 '.' $flowerRed;
+            Add-C $cells -1 1 '.' $flowerRed;
+            Add-C $cells 0 1 '.' $flowerRed;
+            Add-C $cells 1 1 '.' $flowerRed;
+            Add-C $cells -1 -1 '@' $flowerRed;
+            Add-C $cells 1 -1 '@' $flowerRed;
+        }
+        "hydrangea" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '&'; Col = $flowerPur; Kind = "hydrangea" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -2 -2 '.' $flowerBlue;
+            Add-C $cells -1 -2 '.' $flowerBlue;
+            Add-C $cells 0 -2 '.' $flowerBlue;
+            Add-C $cells 1 -2 '.' $flowerBlue;
+            Add-C $cells 2 -2 '.' $flowerBlue;
+            Add-C $cells -2 -1 '.' $flowerBlue;
+            Add-C $cells -1 -1 '.' $flowerBlue;
+            Add-C $cells 1 -1 '.' $flowerBlue;
+            Add-C $cells 2 -1 '.' $flowerBlue;
+            Add-C $cells -2 0 '.' $flowerBlue;
+            Add-C $cells -1 0 '.' $flowerBlue;
+            Add-C $cells 1 0 '.' $flowerBlue;
+            Add-C $cells 2 0 '.' $flowerBlue;
+            Add-C $cells -1 1 '.' $flowerBlue;
+            Add-C $cells 0 1 '.' $flowerBlue;
+            Add-C $cells 1 1 '.' $flowerBlue;
+            Add-C $cells -1 -2 '@' $flowerPur;
+            Add-C $cells 1 -2 '@' $flowerPur;
+        }
+        "peony" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -1; Ch = '&'; Col = $flowerMag; Kind = "peony" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -3 -1 'o' $flowerPink;
+            Add-C $cells -2 -2 'o' $flowerPink;
+            Add-C $cells -1 -3 'o' $flowerPink;
+            Add-C $cells 0 -3 'o' $flowerPink;
+            Add-C $cells 1 -3 'o' $flowerPink;
+            Add-C $cells 2 -2 'o' $flowerPink;
+            Add-C $cells 3 -1 'o' $flowerPink;
+            Add-C $cells -3 0 'o' $flowerPink;
+            Add-C $cells -2 0 'o' $flowerPink;
+            Add-C $cells 2 0 'o' $flowerPink;
+            Add-C $cells 3 0 'o' $flowerPink;
+            Add-C $cells -2 1 'o' $flowerPink;
+            Add-C $cells -1 2 'o' $flowerPink;
+            Add-C $cells 0 2 'o' $flowerPink;
+            Add-C $cells 1 2 'o' $flowerPink;
+            Add-C $cells 2 1 'o' $flowerPink;
+            Add-C $cells -1 -1 '@' $flowerMag;
+            Add-C $cells 1 -1 '@' $flowerMag;
+        }
+        "violet" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '@'; Col = $flowerPur; Kind = "violet" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -1 -1 '(' $flowerPur;
+            Add-C $cells 1 -1 ')' $flowerPur;
+            Add-C $cells 0 -2 '@' $flowerPur;
+            Add-C $cells 0 0 '&' $flowerPur;
+            Add-C $cells -1 0 '.' $flowerDark;
+            Add-C $cells 1 0 '.' $flowerDark;
+        }
+        "orchid" {
+            $head = [PSCustomObject]@{ Dx = 0; Dy = -2; Ch = '@'; Col = $flowerOrg; Kind = "orchid" };
+            Add-C $cells 0 0 '|' $grassDark;
+            Add-C $cells -2 -1 '(' $flowerMag;
+            Add-C $cells 2 -1 ')' $flowerMag;
+            Add-C $cells -1 -2 '/' $flowerMag;
+            Add-C $cells 1 -2 '\' $flowerMag;
+            Add-C $cells 0 -2 '@' $flowerOrg;
+            Add-C $cells 0 -1 'Y' $flowerPur;
+            Add-C $cells -1 0 'o' $flowerMag;
+            Add-C $cells 1 0 'o' $flowerMag;
         }
     }
     if ($null -ne $head) {
@@ -4148,6 +4298,488 @@ function Grow-Peach {
     }
 }
 
+# =====================================================================
+# HOUSE PLANTS (potted, indoor-style flora drawn with pot colors)
+# =====================================================================
+
+function Grow-Pothos {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 10) ($by + 1) ".:==================:." $potRim;
+    Set-BaseText ($cx - 9)  ($by + 2) ($cBack + "                      " + $cSlash) $potBody;
+    Set-BaseText ($cx - 9)  ($by + 3) ($cBack + "______________________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 8)  ($by + 4) "[====]              [====]" $soil;
+    Set-BaseText ($cx - 10) ($by + 5) "  ^^    ^^    ^^    ^^  " $potBody;
+    Set-BaseText ($cx - 2)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # trailing heart-shaped vines
+    $vines = @(-6, -3, 0, 3, 6);
+    foreach ($vx in $vines) {
+        if (Test-Abort) { return; }
+        $vy = ($by - $rng.Next(1, 4));
+        Set-BaseCell ($cx + $vx) $vy '(' $vineCol;
+        Set-BaseCell ($cx + $vx + 1) $vy ')' $vineCol;
+        Set-BaseCell ($cx + $vx) ($vy - 1) '<' $houseGreen;
+        Set-BaseCell ($cx + $vx + 2) ($vy - 1) '>' $houseGreen;
+        Render-Frame 0; Grow-Delay 20;
+    }
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.2; VY = 0.0; Ch = ','; Col = $houseGreen; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-SpiderPlant {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 9)  ($by + 1) ".:================:." $potRim;
+    Set-BaseText ($cx - 8)  ($by + 2) ($cBack + "                    " + $cSlash) $potBody;
+    Set-BaseText ($cx - 8)  ($by + 3) ($cBack + "____________________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 7)  ($by + 4) "[===]            [===]" $soil;
+    Set-BaseText ($cx - 10) ($by + 5) " ^^   ^^   ^^   ^^ " $potBody;
+    Set-BaseText ($cx - 1)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # arching grassy leaves with little spiderettes
+    for ($s = 0; ($s -lt 8); $s++) {
+        if (Test-Abort) { return; }
+        $dx = $rng.Next(-5, 6);
+        $dy = ($by - $rng.Next(1, 5));
+        Set-BaseCell ($cx + $dx) $dy '|' $houseDark;
+        Set-BaseCell ($cx + $dx) ($dy - 1) '/' $houseGreen;
+        if ($rng.Next(0, 3) -eq 0) {
+            Set-BaseCell ($cx + $dx) ($dy - 2) 'o' $flowerWhite;
+        }
+        Render-Frame 0; Grow-Delay 18;
+    }
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.15; VY = 0.0; Ch = '*'; Col = $houseDark; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Monstera {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 10) ($by + 1) ".:==================:." $potRim;
+    Set-BaseText ($cx - 9)  ($by + 2) ($cBack + "                      " + $cSlash) $potBody;
+    Set-BaseText ($cx - 9)  ($by + 3) ($cBack + "______________________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 8)  ($by + 4) "[====]              [====]" $soil;
+    Set-BaseText ($cx - 10) ($by + 5) "  ^^    ^^    ^^    ^^  " $potBody;
+    Set-BaseText ($cx - 2)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # big split monstera leaves
+    $leaves = @(@(-4, -3), @(-1, -2), @(2, -4), @(5, -3), @(0, -5));
+    foreach ($lf in $leaves) {
+        if (Test-Abort) { return; }
+        $lx = ($cx + $lf[0]); $ly = ($by + $lf[1]);
+        Set-BaseCell $lx $ly '(' $houseDark;
+        Set-BaseCell ($lx + 1) $ly '@' $houseGreen;
+        Set-BaseCell ($lx + 2) $ly ')' $houseDark;
+        Set-BaseCell $lx ($ly - 1) '/' $houseGreen;
+        Set-BaseCell ($lx + 2) ($ly - 1) '\' $houseGreen;
+        Render-Frame 0; Grow-Delay 25;
+    }
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.25; VY = 0.0; Ch = '@'; Col = $houseDark; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-FiddleLeaf {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 6)  ($by + 1) ".:==========:." $potRim;
+    Set-BaseText ($cx - 5)  ($by + 2) ($cBack + "            " + $cSlash) $potBody;
+    Set-BaseText ($cx - 5)  ($by + 3) ($cBack + "____________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 4)  ($by + 4) "[===]   [===]" $soil;
+    Set-BaseText ($cx - 6)  ($by + 5) "  ^^   ^^   ^^ " $potBody;
+    Set-BaseText ($cx)      $by '|' $bark;
+    Render-Frame 0;
+    # tall central stem with broad fiddle leaves
+    for ($i = 1; ($i -le 5); $i++) {
+        if (Test-Abort) { return; }
+        $ly = ($by - $i);
+        Set-BaseCell $cx $ly '|' $barkDark;
+        $flip = if (($i -band 1) -eq 0) { -1 } else { 1 };
+        Set-BaseCell ($cx + $flip) $ly '[' $houseGreen;
+        Set-BaseCell ($cx + ($flip * 2)) $ly ']' $houseDark;
+        Render-Frame 0; Grow-Delay 22;
+    }
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.18; VY = 0.0; Ch = '['; Col = $houseGreen; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-PeaceLily {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 8)  ($by + 1) ".:================:." $potRim;
+    Set-BaseText ($cx - 7)  ($by + 2) ($cBack + "                    " + $cSlash) $potBody;
+    Set-BaseText ($cx - 7)  ($by + 3) ($cBack + "____________________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 6)  ($by + 4) "[===]            [===]" $soil;
+    Set-BaseText ($cx - 8)  ($by + 5) " ^^   ^^   ^^   ^^ " $potBody;
+    Set-BaseText ($cx - 1)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # deep green leaves with a white spathe bloom
+    for ($s = 0; ($s -lt 6); $s++) {
+        if (Test-Abort) { return; }
+        $dx = $rng.Next(-4, 5);
+        $dy = ($by - $rng.Next(1, 5));
+        Set-BaseCell ($cx + $dx) $dy '|' $houseDark;
+        Set-BaseCell ($cx + $dx) ($dy - 1) '(' $houseGreen;
+        Set-BaseCell ($cx + $dx + 1) ($dy - 1) ')' $houseDark;
+    }
+    # white spathe flower rising above
+    Set-BaseCell $cx ($by - 6) '|' $houseDark;
+    Set-BaseCell ($cx - 1) ($by - 7) '(' $flowerWhite;
+    Set-BaseCell $cx     ($by - 7) '@' $flowerWhite;
+    Set-BaseCell ($cx + 1) ($by - 7) ')' $flowerWhite;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.2; VY = 0.0; Ch = '@'; Col = $flowerWhite; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-SnakePlant {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 8)  ($by + 1) ".:================:." $potRim;
+    Set-BaseText ($cx - 7)  ($by + 2) ($cBack + "                    " + $cSlash) $potBody;
+    Set-BaseText ($cx - 7)  ($by + 3) ($cBack + "____________________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 6)  ($by + 4) "[===]            [===]" $soil;
+    Set-BaseText ($cx - 8)  ($by + 5) " ^^   ^^   ^^   ^^ " $potBody;
+    Set-BaseText ($cx - 1)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # upright sword leaves with banding
+    $sx = @(-3, -1, 1, 3);
+    foreach ($dx in $sx) {
+        if (Test-Abort) { return; }
+        $h = $rng.Next(3, 6);
+        for ($i = 0; ($i -lt $h); $i++) {
+            $ch = if (($i -band 1) -eq 0) { '|' } else { '!' };
+            Set-BaseCell ($cx + $dx) ($by - $i) $ch $houseDark;
+        }
+        Render-Frame 0; Grow-Delay 20;
+    }
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.1; VY = 0.0; Ch = '!'; Col = $houseDark; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-RubberPlant {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 9)  ($by + 1) ".:================:." $potRim;
+    Set-BaseText ($cx - 8)  ($by + 2) ($cBack + "                    " + $cSlash) $potBody;
+    Set-BaseText ($cx - 8)  ($by + 3) ($cBack + "____________________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 7)  ($by + 4) "[===]            [===]" $soil;
+    Set-BaseText ($cx - 9)  ($by + 5) " ^^   ^^   ^^   ^^ " $potBody;
+    Set-BaseText ($cx - 1)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # thick glossy oval leaves on a sturdy stem
+    $lv = @(@(-3, -2), @(-1, -3), @(1, -2), @(3, -4), @(0, -5));
+    foreach ($lf in $lv) {
+        if (Test-Abort) { return; }
+        $lx = ($cx + $lf[0]); $ly = ($by + $lf[1]);
+        Set-BaseCell $lx $ly '(' $houseDark;
+        Set-BaseCell ($lx + 1) $ly 'O' $houseGreen;
+        Set-BaseCell ($lx + 2) $ly ')' $houseDark;
+        Render-Frame 0; Grow-Delay 24;
+    }
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.22; VY = 0.0; Ch = 'O'; Col = $houseGreen; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-ZZPlant {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 7)  ($by + 1) ".:============:." $potRim;
+    Set-BaseText ($cx - 6)  ($by + 2) ($cBack + "              " + $cSlash) $potBody;
+    Set-BaseText ($cx - 6)  ($by + 3) ($cBack + "______________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 5)  ($by + 4) "[===]   [===]" $soil;
+    Set-BaseText ($cx - 7)  ($by + 5) " ^^   ^^   ^^ " $potBody;
+    Set-BaseText ($cx - 1)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # zigzag stems with waxy oval leaflets
+    $zig = @(@(-2, -1), @(0, -2), @(2, -1), @(-1, -3), @(1, -4));
+    foreach ($z in $zig) {
+        if (Test-Abort) { return; }
+        $lx = ($cx + $z[0]); $ly = ($by + $z[1]);
+        Set-BaseCell $lx $ly '|' $houseDark;
+        Set-BaseCell ($lx - 1) $ly '[' $houseGreen;
+        Set-BaseCell ($lx + 1) $ly ']' $houseDark;
+        Render-Frame 0; Grow-Delay 21;
+    }
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.16; VY = 0.0; Ch = '['; Col = $houseGreen; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Jade {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 8)  ($by + 1) ".:================:." $potRim;
+    Set-BaseText ($cx - 7)  ($by + 2) ($cBack + "                    " + $cSlash) $potBody;
+    Set-BaseText ($cx - 7)  ($by + 3) ($cBack + "____________________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 6)  ($by + 4) "[===]            [===]" $soil;
+    Set-BaseText ($cx - 8)  ($by + 5) " ^^   ^^   ^^   ^^ " $potBody;
+    Set-BaseText ($cx - 1)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # thick woody stem with plump oval jade leaves
+    for ($s = 0; ($s -lt 7); $s++) {
+        if (Test-Abort) { return; }
+        $dx = $rng.Next(-3, 4);
+        $dy = ($by - $rng.Next(1, 5));
+        Set-BaseCell ($cx + $dx) $dy '|' $barkDark;
+        Set-BaseCell ($cx + $dx) ($dy - 1) '[' $houseGreen;
+        Set-BaseCell ($cx + $dx + 1) ($dy - 1) ']' $houseDark;
+        Render-Frame 0; Grow-Delay 19;
+    }
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.14; VY = 0.0; Ch = '['; Col = $houseGreen; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Aloe {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 7)  ($by + 1) ".:============:." $potRim;
+    Set-BaseText ($cx - 6)  ($by + 2) ($cBack + "              " + $cSlash) $potBody;
+    Set-BaseText ($cx - 6)  ($by + 3) ($cBack + "______________" + $cSlash) $potShade;
+    Set-BaseText ($cx - 5)  ($by + 4) "[===]   [===]" $soil;
+    Set-BaseText ($cx - 7)  ($by + 5) " ^^   ^^   ^^ " $potBody;
+    Set-BaseText ($cx - 1)  $by ($cSlash + "||" + $cBack) $bark;
+    Render-Frame 0;
+    # succulent rosette of fleshy spiky leaves
+    $roset = @(@(-2, -1), @(-1, -1), @(0, -1), @(1, -1), @(2, -1), @(-1, -2), @(1, -2));
+    foreach ($r in $roset) {
+        if (Test-Abort) { return; }
+        $lx = ($cx + $r[0]); $ly = ($by + $r[1]);
+        Set-BaseCell $lx $ly '/' $cactusCol;
+        Set-BaseCell ($lx + 1) $ly '\' $cactusDark;
+        Render-Frame 0; Grow-Delay 20;
+    }
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.12; VY = 0.0; Ch = '/'; Col = $cactusCol; Phase = $rng.Next(0, 8); });
+    }
+}
+
+# =====================================================================
+# FLOWERS (center-drawn stage plants, drawn like potted plants without a pot)
+# =====================================================================
+
+function Grow-Daffodil {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # trumpet daffodil: six outer petals + central trumpet
+    $petals = @(@(-2, -2), @(0, -3), @(2, -2), @(-1, -1), @(1, -1));
+    foreach ($p in $petals) {
+        if (Test-Abort) { return; }
+        Set-BaseCell ($cx + $p[0]) ($by + $p[1]) '(' $flowerOrg;
+        Set-BaseCell ($cx + $p[0] + 1) ($by + $p[1]) ')' $flowerOrg;
+    }
+    Set-BaseCell $cx ($by - 2) '@' $flowerOrg;
+    Set-BaseCell $cx ($by - 1) 'Y' $flowerYel;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.22; VY = 0.0; Ch = '('; Col = $flowerOrg; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Iris {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # iris: upright standards + drooping falls
+    $falls = @(@(-2, -1), @(0, -2), @(2, -1));
+    foreach ($f in $falls) {
+        if (Test-Abort) { return; }
+        Set-BaseCell ($cx + $f[0]) ($by + $f[1]) '(' $flowerPur;
+        Set-BaseCell ($cx + $f[0] + 1) ($by + $f[1]) ')' $flowerPur;
+    }
+    Set-BaseCell ($cx - 1) ($by - 3) '/' $flowerPur;
+    Set-BaseCell ($cx + 1) ($by - 3) '\' $flowerPur;
+    Set-BaseCell $cx ($by - 3) '|' $grassDark;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.2; VY = 0.0; Ch = '('; Col = $flowerPur; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Daisy {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # daisy: white petals around a golden center
+    for ($d = 0; ($d -lt 8); $d++) {
+        if (Test-Abort) { return; }
+        $a = [math]::PI * 2 * $d / 8;
+        $px = [int]($cx + [math]::Round(2 * [math]::Cos($a)));
+        $py = [int]($by - 2 + [math]::Round([math]::Sin($a)));
+        Set-BaseCell $px $py '"' $flowerWhite;
+    }
+    Set-BaseCell ($cx - 1) ($by - 2) '.' $flowerOrg;
+    Set-BaseCell $cx     ($by - 2) '@' $flowerOrg;
+    Set-BaseCell ($cx + 1) ($by - 2) '.' $flowerOrg;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.18; VY = 0.0; Ch = '"'; Col = $flowerWhite; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Marigold {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # marigold: dense pom-pom of orange petals
+    $ring = @(@(-2, -2), @(-1, -3), @(0, -3), @(1, -3), @(2, -2), @(2, -1), @(1, 0), @(0, 1), @(-1, 0), @(-2, -1));
+    foreach ($r in $ring) {
+        if (Test-Abort) { return; }
+        Set-BaseCell ($cx + $r[0]) ($by + $r[1]) 'o' $flowerOrg;
+    }
+    Set-BaseCell ($cx - 1) ($by - 1) '@' $flowerYel;
+    Set-BaseCell $cx     ($by - 1) '&' $flowerYel;
+    Set-BaseCell ($cx + 1) ($by - 1) '@' $flowerYel;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.25; VY = 0.0; Ch = 'o'; Col = $flowerOrg; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Petunia {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # petunia: trumpet-shaped bloom with ruffled rim
+    Set-BaseCell ($cx - 2) ($by - 2) '(' $flowerMag;
+    Set-BaseCell ($cx + 2) ($by - 2) ')' $flowerMag;
+    Set-BaseCell ($cx - 1) ($by - 1) '/' $flowerMag;
+    Set-BaseCell ($cx + 1) ($by - 1) '\' $flowerMag;
+    Set-BaseCell $cx     ($by - 1) '@' $flowerMag;
+    Set-BaseCell ($cx - 1) $by   'o' $flowerPur;
+    Set-BaseCell ($cx + 1) $by   'o' $flowerPur;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.2; VY = 0.0; Ch = '('; Col = $flowerMag; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Zinnia {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # zinnia: layered spiral of petals, bright pink/red
+    $ring1 = @(@(-2, -2), @(2, -2), @(-2, 0), @(2, 0));
+    $ring2 = @(@(-1, -3), @(0, -3), @(1, -3), @(-1, 1), @(0, 1), @(1, 1));
+    foreach ($r in $ring1) {
+        if (Test-Abort) { return; }
+        Set-BaseCell ($cx + $r[0]) ($by + $r[1]) 'o' $flowerPink;
+    }
+    foreach ($r in $ring2) {
+        if (Test-Abort) { return; }
+        Set-BaseCell ($cx + $r[0]) ($by + $r[1]) '.' $flowerRed;
+    }
+    Set-BaseCell ($cx - 1) ($by - 1) '@' $flowerRed;
+    Set-BaseCell $cx     ($by - 1) '&' $flowerRed;
+    Set-BaseCell ($cx + 1) ($by - 1) '@' $flowerRed;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.24; VY = 0.0; Ch = 'o'; Col = $flowerPink; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Hydrangea {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # hydrangea: big rounded cluster of tiny blue/purple florets
+    $cluster = @(@(-2, -2), @(-1, -2), @(0, -2), @(1, -2), @(2, -2),
+                 @(-2, -1), @(-1, -1), @(1, -1), @(2, -1),
+                 @(-2, 0), @(-1, 0), @(1, 0), @(2, 0),
+                 @(-1, 1), @(0, 1), @(1, 1));
+    foreach ($c in $cluster) {
+        if (Test-Abort) { return; }
+        Set-BaseCell ($cx + $c[0]) ($by + $c[1]) '.' $flowerBlue;
+    }
+    Set-BaseCell ($cx - 1) ($by - 2) '@' $flowerPur;
+    Set-BaseCell $cx     ($by - 2) '&' $flowerPur;
+    Set-BaseCell ($cx + 1) ($by - 2) '@' $flowerPur;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 12); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.16; VY = 0.0; Ch = '.'; Col = $flowerBlue; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Peony {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # peony: lush ruffled pink bloom, many layered petals
+    $layers = @(@(-3, -1), @(-2, -2), @(-1, -3), @(0, -3), @(1, -3), @(2, -2), @(3, -1),
+                @(-3, 0), @(-2, 0), @(2, 0), @(3, 0),
+                @(-2, 1), @(-1, 2), @(0, 2), @(1, 2), @(2, 1));
+    foreach ($l in $layers) {
+        if (Test-Abort) { return; }
+        Set-BaseCell ($cx + $l[0]) ($by + $l[1]) 'o' $flowerPink;
+    }
+    Set-BaseCell ($cx - 1) ($by - 1) '@' $flowerMag;
+    Set-BaseCell $cx     ($by - 1) '&' $flowerMag;
+    Set-BaseCell ($cx + 1) ($by - 1) '@' $flowerMag;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 12); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.2; VY = 0.0; Ch = 'o'; Col = $flowerPink; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Violet {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # violet: five-petaled low bloom, purple with a dark throat
+    Set-BaseCell ($cx - 1) ($by - 1) '(' $flowerPur;
+    Set-BaseCell ($cx + 1) ($by - 1) ')' $flowerPur;
+    Set-BaseCell $cx     ($by - 2) '@' $flowerPur;
+    Set-BaseCell $cx     $by     '&' $flowerPur;
+    Set-BaseCell ($cx - 1) $by   '.' $flowerDark;
+    Set-BaseCell ($cx + 1) $by   '.' $flowerDark;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 8); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.14; VY = 0.0; Ch = '('; Col = $flowerPur; Phase = $rng.Next(0, 8); });
+    }
+}
+
+function Grow-Orchid {
+    $cx = [int]($script:w / 2);
+    $by = ($script:h - 3);
+    Set-BaseText ($cx - 1) $by '|' $grassDark;
+    Render-Frame 0;
+    # orchid: exotic bloom with a lip petal and column
+    Set-BaseCell ($cx - 2) ($by - 1) '(' $flowerMag;
+    Set-BaseCell ($cx + 2) ($by - 1) ')' $flowerMag;
+    Set-BaseCell ($cx - 1) ($by - 2) '/' $flowerMag;
+    Set-BaseCell ($cx + 1) ($by - 2) '\' $flowerMag;
+    Set-BaseCell $cx     ($by - 2) '@' $flowerOrg;
+    Set-BaseCell $cx     ($by - 1) 'Y' $flowerPur;
+    Set-BaseCell ($cx - 1) $by   'o' $flowerMag;
+    Set-BaseCell ($cx + 1) $by   'o' $flowerMag;
+    Render-Frame 0;
+    for ($p = 0; ($p -lt 10); $p++) {
+        $script:particles.Add([PSCustomObject]@{ Kind = "petal"; X = [double]$rng.Next(3, ($script:w - 3)); Y = [double]$rng.Next(3, ($script:h - 5)); VX = 0.21; VY = 0.0; Ch = '('; Col = $flowerMag; Phase = $rng.Next(0, 8); });
+    }
+}
+
+# =====================================================================
+# FLOWER KINDS (ground-scatter bloom cells added to New-PlantCells)
+# =====================================================================
+
 function Grow-Current {
     Init-Canvas;
     Build-Sky;
@@ -4198,6 +4830,26 @@ function Grow-Current {
             "plum"         { Grow-Plum; }
             "lemon"        { Grow-Lemon; }
             "peach"        { Grow-Peach; }
+            "pothos"       { Grow-Pothos; }
+            "spiderplant"  { Grow-SpiderPlant; }
+            "monstera"     { Grow-Monstera; }
+            "fiddleleaf"   { Grow-FiddleLeaf; }
+            "peace lily"   { Grow-PeaceLily; }
+            "snake plant"  { Grow-SnakePlant; }
+            "rubber plant" { Grow-RubberPlant; }
+            "zz plant"     { Grow-ZZPlant; }
+            "jade"         { Grow-Jade; }
+            "aloe"         { Grow-Aloe; }
+            "daffodil"     { Grow-Daffodil; }
+            "iris"         { Grow-Iris; }
+            "daisy"        { Grow-Daisy; }
+            "marigold"     { Grow-Marigold; }
+            "petunia"      { Grow-Petunia; }
+            "zinnia"       { Grow-Zinnia; }
+            "hydrangea"    { Grow-Hydrangea; }
+            "peony"        { Grow-Peony; }
+            "violet"       { Grow-Violet; }
+            "orchid"       { Grow-Orchid; }
         }
         if ($script:pending -eq "") { Add-Flora; }
     } finally {
