@@ -60,8 +60,8 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 <img src="images/terminal.jpg" width="100%" alt="Windows Terminal with Fastfetch and the Minimal prompt"/>
 <br><sub>Windows Terminal with Fastfetch and the Minimal prompt</sub>
 <br><br>
-<img src="images/cava_clock_rain.jpg" width="100%" alt="Cava and the terminal clock"/>
-<br><sub>Cava and the terminal clock</sub>
+<img src="images/cava_clock_kotofetch.jpg" width="100%" alt="Cava, the terminal clock and kotofetch"/>
+<br><sub>Cava, the terminal clock and kotofetch</sub>
 </div>
 
 ### Scripts and games showcase
@@ -70,13 +70,13 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 <img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in a Komorebi Grid layout running the launcher and terminal games"/>
 <br><sub>Nine terminals in the Grid layout: the launcher, games, animations and tools, all running at once</sub>
 <br><br>
-<img src="images/scripts_snake_sysmon_typing_weather.jpg" width="49%" alt="Snake, Sysmon, Typing and Weather scripts"/>
-<img src="images/scripts_luncher_pipes_life_rain_donut_cmatrix.jpg" width="49%" alt="Launcher, Pipes, Life, Rain, Donut and CMatrix scripts"/>
-<br><sub>Snake, Sysmon, Typing &amp; Weather &nbsp;·&nbsp; Launcher, Pipes, Life, Rain, Donut &amp; CMatrix</sub>
+<img src="images/life_rain_weather_stars.jpg" width="49%" alt="Life, Rain, Weather and Stars scripts"/>
+<img src="images/aquarium_cmatrix_donut_pipes_lavat_fire.jpg" width="49%" alt="Aquarium, CMatrix, Donut, Pipes, Lavat and Fire scripts"/>
+<br><sub>Life, Rain, Weather &amp; Stars &nbsp;·&nbsp; Aquarium, CMatrix, Donut, Pipes, Lavat &amp; Fire</sub>
 <br><br>
-<img src="images/scripts_clock_stars.jpg" width="49%" alt="Clock and Stars scripts"/>
-<img src="images/scripts_garden.jpg" width="49%" alt="Garden script"/>
-<br><sub>Clock &amp; Stars &nbsp;·&nbsp; Garden</sub>
+<img src="images/trees.png" width="49%" alt="Garden script growing trees"/>
+<img src="images/flowers_planets.png" width="49%" alt="Garden script with flowers and house plants"/>
+<br><sub>Garden: trees &nbsp;·&nbsp; flowers &amp; house plants</sub>
 </div>
 
 ---
@@ -94,6 +94,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 | Terminal | [Windows Terminal](https://github.com/microsoft/terminal) | winget |
 | Prompt | [Oh My Posh](https://ohmyposh.dev/) | winget |
 | System Info | [Fastfetch](https://github.com/fastfetch-cli/fastfetch) | winget |
+| Japanese Quotes | [kotofetch](https://github.com/hxpe-dev/kotofetch) | Built from source with Cargo (Rust) |
 | File Manager (TUI) | [Yazi](https://github.com/sxyazi/yazi) | winget |
 | System Monitor (TUI) | [btop4win](https://github.com/aristocratos/btop4win) | Manual (GitHub release) |
 | Audio Visualizer | [Cava](https://github.com/karlstav/cava) | winget |
@@ -163,9 +164,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Extras -HideTaskbar -Sty
 2. Install [btop4win](#step-5-btop4win) by hand
 3. In Flow Launcher: Settings → Theme → select **Catppuccin_Mocha** (or **Tokyo Night Dark**)
 4. Install the [mouse cursors](#step-12-mouse-cursors) (optional)
-5. Restart your terminal, then run `.\start-wm.ps1`
-6. Create the login task so everything starts at login: `powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -SkipConfigs -StartupTask` (or add `-StartupTask` to your first run). See [Startup automation](#startup-automation)
-7. Type `launcher` to open the scripts menu
+5. Optional: build [kotofetch](#step-13-kotofetch-optional) for random Japanese quotes in the terminal (it is not part of `install.ps1`)
+6. Restart your terminal, then run `.\start-wm.ps1`
+7. Create the login task so everything starts at login: `powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -SkipConfigs -StartupTask` (or add `-StartupTask` to your first run). See [Startup automation](#startup-automation)
+8. Type `launcher` to open the scripts menu
 
 ---
 
@@ -432,6 +434,55 @@ A clean, modern cursor concept that elevates the desktop look.
 * Download the pack from [VSThemes](https://vsthemes.org/en/cursors/black/36701-windows-11-cursors-concept.html).
 * Unzip the archive, right-click the `Install.inf` file, and select **Install**.
 * Go to Windows Settings > Bluetooth & devices > Mouse > Additional mouse settings > **Pointers** tab, select the scheme, and click **Apply**.
+
+### Step 13: kotofetch (optional)
+
+[kotofetch](https://github.com/hxpe-dev/kotofetch) shows a random Japanese quote in the terminal. It comes with five quote packs: anime, haiku, lyrics, proverbs and yojijukugo. It has no winget package, so it is built from source with Rust. I installed **v0.2.23** on Windows PowerShell 5.1.
+
+> [!NOTE]
+> This uses Rust's **GNU** toolchain, so you don't need the Visual Studio C++ Build Tools. With the default MSVC toolchain the build fails with `error: linker 'link.exe' not found`.
+
+**1. Clone the repository** (into your user folder):
+
+```powershell
+Set-Location $env:USERPROFILE
+git clone https://github.com/hxpe-dev/kotofetch.git
+Set-Location .\kotofetch
+```
+
+**2. Copy the quote files to `%APPDATA%`:**
+
+```powershell
+$quotesDir = Join-Path $env:APPDATA "kotofetch\quotes"
+New-Item -ItemType Directory -Force -Path $quotesDir | Out-Null
+Copy-Item -Path ".\quotes\*.toml" -Destination $quotesDir -Recurse -Force
+```
+
+This copies `anime.toml`, `haiku.toml`, `lyrics.toml`, `proverb.toml` and `yojijukugo.toml` to `%APPDATA%\kotofetch\quotes\`.
+
+**3. Install Rust and switch to the GNU toolchain:**
+
+```powershell
+winget install --id Rustlang.Rustup -e
+# Restart PowerShell (or refresh PATH), then:
+rustup toolchain install stable-x86_64-pc-windows-gnu
+rustup default stable-x86_64-pc-windows-gnu
+```
+
+**4. Build and install:**
+
+```powershell
+Set-Location "$env:USERPROFILE\kotofetch"
+cargo install --path .
+```
+
+The binary is installed to `%USERPROFILE%\.cargo\bin\kotofetch.exe`, so you can run it from any folder. Check it with `kotofetch --help` or just `kotofetch`.
+
+**Notes:**
+
+* **Config (optional):** `%APPDATA%\kotofetch\config.toml`. In Windows PowerShell 5.1, save it as UTF-8 **without BOM**.
+* **Run it at every new terminal (optional):** add `kotofetch` to your PowerShell profile (`notepad $PROFILE`).
+* **Cleanup:** once installed, the cloned `kotofetch` folder is not needed to run the command. You can delete it to free the build cache.
 
 ---
 
@@ -1180,6 +1231,8 @@ git push
 | Some apps get tiled badly | Run `komorebic fetch-asc` and check that `app_specific_configuration_path` points to your `applications.json` |
 | Fastfetch logo is missing | Fix the `C:/Users/PC/...` path in `Fastfetch/config.jsonc` and in the profile |
 | Script doesn't run at startup | Open `%LOCALAPPDATA%\start-wm.log` (a `FAILED:` line names the problem), check the path in Task Scheduler, and run `start-wm.ps1` by hand once |
+| kotofetch build fails with `linker 'link.exe' not found` | Switch Rust to the GNU toolchain: `rustup default stable-x86_64-pc-windows-gnu`, then run `cargo install --path .` again. See [Step 13](#step-13-kotofetch-optional) |
+| `kotofetch` is not recognized | Restart the terminal, and check that `%USERPROFILE%\.cargo\bin` is in your `PATH` |
 | `scoop install` can't find a package | Run `scoop bucket add extras`, then `scoop search <name>` |
 
 ---
@@ -1193,6 +1246,7 @@ A huge thanks to the following creators and repositories that inspired this setu
 * **[MrDLingters / Win11TokyoNight](https://github.com/MrDLingters/Win11TokyoNight/tree/main)** - A fantastic Windows customization repository that helped shape this setup.
 * **[Windows Ricing Guide (by darrenlingters3512)](https://www.youtube.com/watch?v=9RJre4byy2g&t=2236s)** - This complete installation tutorial was incredibly helpful for learning how to install and configure tools like Komorebi, Masir, and YASB from scratch.
 * **[amnweb / yasb-themes](https://github.com/amnweb/yasb-themes)** - My YASB bar started from the "Simple Widgets" theme by **elrondforwin**.
+* **[hxpe-dev / kotofetch](https://github.com/hxpe-dev/kotofetch)** - The Japanese quote tool shown in the terminal.
 * **[Catppuccin](https://github.com/catppuccin/catppuccin)** - The color palette used everywhere.
 
 ---
