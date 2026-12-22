@@ -15,6 +15,7 @@ repo-tree.txt
 .tetris_hs.json
 .breakout_hs.json
 .highway_hs.json
+.picopark_best.json
 
 # Secrets (never commit these)
 

@@ -7,11 +7,11 @@
     "default_workspace_padding":  2,
     "default_container_padding":  2,
     "border":  true,
-    "border_implementation":  "Windows",
+    "border_implementation":  "Komorebi",
     "border_style":  "System",
     "border_width":  2,
     "border_offset":  0,
-    "mouse_follows_focus":  false,
+    "mouse_follows_focus":  true,
     "transparency":  true,
     "transparency_alpha":  250,
     "animation":  {

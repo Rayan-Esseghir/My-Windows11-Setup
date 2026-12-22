@@ -124,16 +124,33 @@ $pomoRemain    = $pomoTotal
 $swRunning   = $false
 $swElapsed   = [TimeSpan]::Zero
 $swLaps      = [System.Collections.Generic.List[string]]::new()
+$swLapN      = 0                      # total laps ever taken (the list below is capped, the counter is not)
+$swLastLap   = [TimeSpan]::Zero       # elapsed time at the previous lap, used for split times
+$maxLaps     = 5
 
 $cdMinutes   = 10
 $cdTotal     = [TimeSpan]::FromMinutes($cdMinutes)
 $cdRemain    = $cdTotal
 $cdRunning   = $false
 
-$lastTick    = Get-Date
+$clk         = [System.Diagnostics.Stopwatch]::StartNew()   # monotonic clock: immune to DST / system time changes
+$lastElapsed = $clk.Elapsed
+$lastContentW = -1
 $lastW       = -1
 $lastH       = -1
 $lastState   = ""
+
+# Floors everything (the old code used [int] casts, which ROUND: 950ms became tenth "10", 59.6 min became minute 60...)
+function Format-Stopwatch([TimeSpan]$t, [bool]$tenths = $true) {
+    $tn = [int][Math]::Floor($t.Milliseconds / 100)
+    $hrs = [int][Math]::Floor($t.TotalHours)
+    if ($hrs -gt 0) {
+        if ($tenths) { return "{0}:{1:D2}:{2:D2}.{3}" -f $hrs, $t.Minutes, $t.Seconds, $tn }
+        return "{0}:{1:D2}:{2:D2}" -f $hrs, $t.Minutes, $t.Seconds
+    }
+    if ($tenths) { return "{0:D2}:{1:D2}.{2}" -f $t.Minutes, $t.Seconds, $tn }
+    return "{0:D2}:{1:D2}" -f $t.Minutes, $t.Seconds
+}
 
 function Adjust-PomodoroMinutes([int]$deltaMins) {
     if (-not $script:pomoIsBreak) {
@@ -168,11 +185,13 @@ function Set-PomodoroPreset([int]$workM, [int]$breakM) {
 try {
     while ($true) {
         $nowDt = Get-Date
-        $delta = $nowDt - $lastTick
-        $lastTick = $nowDt
+        $curElapsed = $clk.Elapsed
+        $delta = $curElapsed - $lastElapsed
+        $lastElapsed = $curElapsed
 
-        # Update active timers
-        if ($mode -eq "pomodoro" -and $pomoRunning) {
+        # Update active timers. They tick in EVERY mode, so a stopwatch started and then
+        # hidden behind the clock view keeps counting instead of silently freezing.
+        if ($pomoRunning) {
             $pomoRemain -= $delta
             if ($pomoRemain.TotalSeconds -le 0) {
                 [Console]::Write("`a")
@@ -189,9 +208,11 @@ try {
                 $pomoRunning = $false
                 $lastW = -1
             }
-        } elseif ($mode -eq "stopwatch" -and $swRunning) {
+        }
+        if ($swRunning) {
             $swElapsed += $delta
-        } elseif ($mode -eq "countdown" -and $cdRunning) {
+        }
+        if ($cdRunning) {
             $cdRemain -= $delta
             if ($cdRemain.TotalSeconds -le 0) {
                 $cdRemain = [TimeSpan]::Zero
@@ -259,10 +280,14 @@ try {
                 }
                 'L'         {
                     if ($mode -eq "stopwatch") {
-                        $lapStr = "{0:D2}:{1:D2}.{2:D1}" -f [int]$swElapsed.TotalMinutes, $swElapsed.Seconds, [int]($swElapsed.Milliseconds / 100)
-                        $swLaps.Insert(0, "Lap $($swLaps.Count + 1): $lapStr")
-                        if ($swLaps.Count -gt 3) { $swLaps.RemoveAt(3) }
-                        $lastW = -1
+                        if ($swElapsed.TotalMilliseconds -gt 0) {
+                            $swLapN++
+                            $split = $swElapsed - $swLastLap
+                            $swLastLap = $swElapsed
+                            $swLaps.Insert(0, ("Lap {0,2}   {1}   (+{2})" -f $swLapN, (Format-Stopwatch $swElapsed), (Format-Stopwatch $split)))
+                            while ($swLaps.Count -gt $maxLaps) { $swLaps.RemoveAt($swLaps.Count - 1) }
+                            $lastW = -1
+                        }
                     }
                 }
                 # Pomodoro & Countdown time controls (work both paused and running!)
@@ -328,7 +353,7 @@ try {
                         $pomoRunning = $false
                         $lastW = -1
                     } elseif ($mode -eq "stopwatch") {
-                        $swElapsed = [TimeSpan]::Zero; $swRunning = $false; $swLaps.Clear(); $lastW = -1
+                        $swElapsed = [TimeSpan]::Zero; $swRunning = $false; $swLaps.Clear(); $swLapN = 0; $swLastLap = [TimeSpan]::Zero; $lastW = -1
                     } elseif ($mode -eq "countdown") {
                         $cdRemain = $cdTotal; $cdRunning = $false; $lastW = -1
                     }
@@ -359,14 +384,10 @@ try {
                 $statusTag = "POMODORO · $phase · $stateWord · Done: $pomoSessions"
             }
             "stopwatch" {
-                $mins = [int][Math]::Floor($swElapsed.TotalMinutes)
-                $secs = $swElapsed.Seconds
-                $tenths = [int]($swElapsed.Milliseconds / 100)
-                $rawTime = "{0:D2}:{1:D2}.{2:D1}" -f $mins, $secs, $tenths
+                $rawTime = Format-Stopwatch $swElapsed
                 $progress = ($swElapsed.Seconds + ($swElapsed.Milliseconds / 1000.0)) / 60.0
                 $stateWord = if ($swRunning) { "RUNNING" } else { "PAUSED" }
-                $lapSummary = if ($swLaps.Count -gt 0) { "  |  " + ($swLaps -join " · ") } else { "" }
-                $statusTag = "STOPWATCH · $stateWord$lapSummary"
+                $statusTag = "STOPWATCH · $stateWord · Laps: $swLapN"
             }
             "countdown" {
                 $mins = [int][Math]::Floor($cdRemain.TotalMinutes)
@@ -382,6 +403,16 @@ try {
                 $rawTime = $nowDt.ToString($fmt)
                 $progress = ($nowDt.Second + ($nowDt.Millisecond / 1000.0)) / 60.0
             }
+        }
+
+        # In clock view, show any timers that are still running in the background
+        $bgTag = ""
+        if ($mode -eq "clock") {
+            $bg = @()
+            if ($swRunning) { $bg += "SW " + (Format-Stopwatch $swElapsed $false) }
+            if ($cdRunning) { $bg += ("TIMER {0:D2}:{1:D2}" -f [int][Math]::Floor($cdRemain.TotalMinutes), $cdRemain.Seconds) }
+            if ($pomoRunning) { $bg += ("POMO {0:D2}:{1:D2}" -f [int][Math]::Floor($pomoRemain.TotalMinutes), $pomoRemain.Seconds) }
+            if ($bg.Count -gt 0) { $bgTag = $bg -join "  ·  " }
         }
 
         $hideCol = $blinkCol -and (($nowDt.Second % 2) -eq 1)
@@ -411,16 +442,21 @@ try {
             ($dispNow.ToCharArray() | ForEach-Object { $curGlyphs[[string]$_][$row] }) -join "  "
         }
         $contentW = $lines[0].Length
+        if ($contentW -ne $lastContentW) {      # digits got wider/narrower (e.g. 59:59.9 -> 1:00:00.0): wipe leftovers
+            [Console]::Write("$esc[2J")
+            $lastContentW = $contentW; $lastState = ""
+        }
+        $lapLines = @(if ($mode -eq "stopwatch") { $swLaps })
         $filledChars = [int][Math]::Round($progress * $contentW)
         $filledChars = [Math]::Max(0, [Math]::Min($contentW, $filledChars))
 
-        $state = "$dispNow|$dateStr|$worldStr|$filledChars|$colorIdx|$fontIdx|$showDate|$showBar|$mode|$statusTag|$showHelp"
+        $state = "$dispNow|$dateStr|$worldStr|$filledChars|$colorIdx|$fontIdx|$showDate|$showBar|$mode|$statusTag|$showHelp|$bgTag|$($lapLines -join '~')"
         if ($state -ne $lastState) {
             $lastState = $state
             $isDone = ($mode -eq "countdown" -and $cdRemain.TotalSeconds -le 0)
             $tone = if ($isDone) { $greenRgb } elseif ($mode -eq "pomodoro" -and $pomoIsBreak) { $greenRgb } else { $softRgb[$softOrder[$colorIdx]] }
 
-            $totalH  = 5 + $(if ($showBar) { 2 } else { 0 }) + $(if ($showDate -or $mode -ne "clock") { 2 } else { 0 }) + $(if ($showWorld) { 2 } else { 0 })
+            $totalH  = 5 + $(if ($showBar) { 2 } else { 0 }) + $(if ($showDate -or $mode -ne "clock") { 2 } else { 0 }) + $(if ($mode -eq "clock" -and $bgTag -ne "") { 2 } else { 0 }) + $(if ($showWorld) { 2 } else { 0 }) + $(if ($lapLines.Count -gt 0) { $lapLines.Count + 1 } else { 0 })
             $padLeft = [Math]::Max(0, [int](($w - $contentW) / 2))
             $padTop  = [Math]::Max(2, [int](($h - $totalH) / 2))
 
@@ -444,6 +480,7 @@ try {
 
             # 3. Date or Mode status
             $subLine = if ($mode -ne "clock") { $statusTag } elseif ($showDate) { $dateStr } else { "" }
+            if ($subLine.Length -gt ($w - 8)) { $subLine = $subLine.Substring(0, [Math]::Max(1, $w - 9)) + "…" }
             $subTone = if ($mode -ne "clock") {
                 if ($isDone -or ($mode -eq "pomodoro" -and $pomoIsBreak)) { $greenRgb }
                 elseif (($mode -eq "pomodoro" -and $pomoRunning) -or ($mode -eq "stopwatch" -and $swRunning) -or ($mode -eq "countdown" -and $cdRunning)) { $subtextRgb }
@@ -453,8 +490,28 @@ try {
             if ($subLine -ne "") {
                 $paddedSub = "   $subLine   "
                 $dLeft = [Math]::Max(1, [int](($w - $paddedSub.Length) / 2) + 1)
-                [void]$sb.Append("$subTone$esc[$nextRow;${dLeft}H$paddedSub")
+                [void]$sb.Append("$subTone$esc[$nextRow;1H$esc[2K$esc[$nextRow;${dLeft}H$paddedSub")
                 $nextRow += 2
+            }
+
+            # 3b. Background timers (clock view only)
+            if ($mode -eq "clock" -and $bgTag -ne "") {
+                $paddedBg = "   $bgTag   "
+                $bLeft = [Math]::Max(1, [int](($w - $paddedBg.Length) / 2) + 1)
+                [void]$sb.Append("$greenRgb$esc[${nextRow};1H$esc[2K$esc[$nextRow;${bLeft}H$paddedBg")
+                $nextRow += 2
+            }
+
+            # 3c. Lap list (stopwatch view): newest first, split times in brackets
+            if ($lapLines.Count -gt 0) {
+                $lapTone = $subtextRgb
+                for ($li = 0; $li -lt $lapLines.Count; $li++) {
+                    $lt = $lapLines[$li]
+                    $lLeft = [Math]::Max(1, [int](($w - $lt.Length) / 2) + 1)
+                    $col = if ($li -eq 0) { $tone } else { $lapTone }
+                    [void]$sb.Append("$col$esc[$($nextRow + $li);1H$esc[2K$esc[$($nextRow + $li);${lLeft}H$lt")
+                }
+                $nextRow += $lapLines.Count + 1
             }
 
             # 4. World clock line
@@ -468,7 +525,7 @@ try {
             if ($showHelp -and $h -gt ($padTop + $totalH + 2)) {
                 $help = switch ($mode) {
                     "pomodoro"  { "Space pause · Up/Dn +/-5m · Lt/Rt +/-1m · 1/2/3 presets · Tab break · R reset · X clock · Q quit" }
-                    "stopwatch" { "Space start/pause · L lap · R reset · X clock · F font · C color · Q quit" }
+                    "stopwatch" { "Space start/pause · L lap · R reset · X clock (keeps running) · F font · C color · Q quit" }
                     "countdown" { "Space start/pause · Up/Dn +/-1m · R reset · X clock · F font · C color · Q quit" }
                     default     { "P pomodoro · K stopwatch · N timer · W world · F font · C color · S sec · T 12/24h · M zen · Q quit" }
                 }
@@ -481,7 +538,7 @@ try {
             [void]$sb.Append($reset)
             [Console]::Write($sb.ToString())
         }
-        Start-Sleep -Milliseconds 80
+        Start-Sleep -Milliseconds $(if ($mode -eq "stopwatch" -and $swRunning) { 30 } else { 80 })
     }
 } finally {
     [Console]::Write("$esc[2J$esc[H$esc[?25h")

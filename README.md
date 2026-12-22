@@ -60,8 +60,8 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 <img src="images/terminal.jpg" width="100%" alt="Windows Terminal with Fastfetch and the Minimal prompt"/>
 <br><sub>Windows Terminal with Fastfetch and the Minimal prompt</sub>
 <br><br>
-<img src="images/cava_clock_rain.jpg" width="100%" alt="Cava and the terminal clock"/>
-<br><sub>Cava and the terminal clock</sub>
+<img src="images/cava_clock_kotofetch.jpg" width="100%" alt="Cava, the terminal clock and kotofetch"/>
+<br><sub>Cava, the terminal clock and kotofetch</sub>
 </div>
 
 ### Scripts and games showcase
@@ -70,13 +70,13 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 <img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in a Komorebi Grid layout running the launcher and terminal games"/>
 <br><sub>Nine terminals in the Grid layout: the launcher, games, animations and tools, all running at once</sub>
 <br><br>
-<img src="images/scripts_snake_sysmon_typing_weather.jpg" width="49%" alt="Snake, Sysmon, Typing and Weather scripts"/>
-<img src="images/scripts_luncher_pipes_life_rain_donut_cmatrix.jpg" width="49%" alt="Launcher, Pipes, Life, Rain, Donut and CMatrix scripts"/>
-<br><sub>Snake, Sysmon, Typing &amp; Weather &nbsp;·&nbsp; Launcher, Pipes, Life, Rain, Donut &amp; CMatrix</sub>
+<img src="images/life_rain_weather_stars.jpg" width="49%" alt="Life, Rain, Weather and Stars scripts"/>
+<img src="images/aquarium_cmatrix_donut_pipes_lavat_fire.png" width="49%" alt="Aquarium, CMatrix, Donut, Pipes, Lavat and Fire scripts"/>
+<br><sub>Life, Rain, Weather &amp; Stars &nbsp;·&nbsp; Aquarium, CMatrix, Donut, Pipes, Lavat &amp; Fire</sub>
 <br><br>
-<img src="images/scripts_clock_stars.jpg" width="49%" alt="Clock and Stars scripts"/>
-<img src="images/scripts_garden.jpg" width="49%" alt="Garden script"/>
-<br><sub>Clock &amp; Stars &nbsp;·&nbsp; Garden</sub>
+<img src="images/trees.png" width="49%" alt="Garden script growing trees"/>
+<img src="images/flowers_planets.png" width="49%" alt="Garden script with flowers and house plants"/>
+<br><sub>Garden: trees &nbsp;·&nbsp; flowers &amp; house plants</sub>
 </div>
 
 ---
@@ -94,6 +94,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 | Terminal | [Windows Terminal](https://github.com/microsoft/terminal) | winget |
 | Prompt | [Oh My Posh](https://ohmyposh.dev/) | winget |
 | System Info | [Fastfetch](https://github.com/fastfetch-cli/fastfetch) | winget |
+| Japanese Quotes | [kotofetch](https://github.com/hxpe-dev/kotofetch) | Built from source with Cargo (Rust) |
 | File Manager (TUI) | [Yazi](https://github.com/sxyazi/yazi) | winget |
 | System Monitor (TUI) | [btop4win](https://github.com/aristocratos/btop4win) | Manual (GitHub release) |
 | Audio Visualizer | [Cava](https://github.com/karlstav/cava) | winget |
@@ -163,9 +164,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Extras -HideTaskbar -Sty
 2. Install [btop4win](#step-5-btop4win) by hand
 3. In Flow Launcher: Settings → Theme → select **Catppuccin_Mocha** (or **Tokyo Night Dark**)
 4. Install the [mouse cursors](#step-12-mouse-cursors) (optional)
-5. Restart your terminal, then run `.\start-wm.ps1`
-6. Create the login task so everything starts at login: `powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -SkipConfigs -StartupTask` (or add `-StartupTask` to your first run). See [Startup automation](#startup-automation)
-7. Type `launcher` to open the scripts menu
+5. Optional: build [kotofetch](#step-13-kotofetch-optional) for random Japanese quotes in the terminal (it is not part of `install.ps1`)
+6. Restart your terminal, then run `.\start-wm.ps1`
+7. Create the login task so everything starts at login: `powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -SkipConfigs -StartupTask` (or add `-StartupTask` to your first run). See [Startup automation](#startup-automation)
+8. Type `launcher` to open the scripts menu
 
 ---
 
@@ -433,6 +435,55 @@ A clean, modern cursor concept that elevates the desktop look.
 * Unzip the archive, right-click the `Install.inf` file, and select **Install**.
 * Go to Windows Settings > Bluetooth & devices > Mouse > Additional mouse settings > **Pointers** tab, select the scheme, and click **Apply**.
 
+### Step 13: kotofetch (optional)
+
+[kotofetch](https://github.com/hxpe-dev/kotofetch) shows a random Japanese quote in the terminal. It comes with five quote packs: anime, haiku, lyrics, proverbs and yojijukugo. It has no winget package, so it is built from source with Rust. I installed **v0.2.23** on Windows PowerShell 5.1.
+
+> [!NOTE]
+> This uses Rust's **GNU** toolchain, so you don't need the Visual Studio C++ Build Tools. With the default MSVC toolchain the build fails with `error: linker 'link.exe' not found`.
+
+**1. Clone the repository** (into your user folder):
+
+```powershell
+Set-Location $env:USERPROFILE
+git clone https://github.com/hxpe-dev/kotofetch.git
+Set-Location .\kotofetch
+```
+
+**2. Copy the quote files to `%APPDATA%`:**
+
+```powershell
+$quotesDir = Join-Path $env:APPDATA "kotofetch\quotes"
+New-Item -ItemType Directory -Force -Path $quotesDir | Out-Null
+Copy-Item -Path ".\quotes\*.toml" -Destination $quotesDir -Recurse -Force
+```
+
+This copies `anime.toml`, `haiku.toml`, `lyrics.toml`, `proverb.toml` and `yojijukugo.toml` to `%APPDATA%\kotofetch\quotes\`.
+
+**3. Install Rust and switch to the GNU toolchain:**
+
+```powershell
+winget install --id Rustlang.Rustup -e
+# Restart PowerShell (or refresh PATH), then:
+rustup toolchain install stable-x86_64-pc-windows-gnu
+rustup default stable-x86_64-pc-windows-gnu
+```
+
+**4. Build and install:**
+
+```powershell
+Set-Location "$env:USERPROFILE\kotofetch"
+cargo install --path .
+```
+
+The binary is installed to `%USERPROFILE%\.cargo\bin\kotofetch.exe`, so you can run it from any folder. Check it with `kotofetch --help` or just `kotofetch`.
+
+**Notes:**
+
+* **Config (optional):** `%APPDATA%\kotofetch\config.toml`. In Windows PowerShell 5.1, save it as UTF-8 **without BOM**.
+* **Run it at every new terminal (optional):** add `kotofetch` to your PowerShell profile (`notepad $PROFILE`).
+* **Cleanup:** once installed, the cloned `kotofetch` folder is not needed to run the command. You can delete it to free the build cache.
+
 ---
 
 ## Keybindings
@@ -472,7 +523,7 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 
 ## Terminal scripts and games
 
-A collection of interactive, Catppuccin-themed terminal apps and games, written in pure PowerShell. They use 24-bit ANSI escape sequences and zero-flicker grid rendering. They live in [`Scripts/`](Scripts) and `install.ps1` copies them to `C:\Users\YOU\Scripts`.
+A collection of interactive, Catppuccin-themed terminal apps and games, written in PowerShell (some use inline C# for faster drawing: `aquarium`, `cmatrix` and `stars` have a pure PowerShell fallback, while `donut`, `fire` and `lavat` rely on the C# renderer). They use 24-bit ANSI escape sequences and zero-flicker grid rendering. They live in [`Scripts/`](Scripts) and `install.ps1` copies them to `C:\Users\YOU\Scripts`.
 
 <div align="center">
 <img src="images/terminal-games.jpg" width="100%" alt="Nine terminals in a Komorebi Grid layout running the launcher and terminal games"/>
@@ -516,6 +567,59 @@ A keyboard-navigable menu that lists every `.ps1` utility and game in your `Scri
 | `U` | Unblock all `.ps1` files in the scripts folder |
 | `R` | Refresh the script list |
 | `Q` / `Esc` | Quit |
+
+### `garden.ps1`: animated terminal garden
+
+Grows **61 plants** in your terminal under a changing sky, with weather, wind and wildlife. Plants are split into four groups, and trees can be decorated.
+
+| Group | Plants |
+| :--- | :--- |
+| **Trees** (33) | Oak, bonsai, pine, palm, willow, cherry, redwood, maple, baobab, crystal and more |
+| **Fruit** (8) | Apple, orange, pear, plum, lemon, peach, almond, fig |
+| **House plants** (10) | Potted monstera, snake plant, pothos, aloe, jade and more, scaled to your window |
+| **Flowers** (10) | Daffodil, iris, daisy, marigold, petunia, zinnia, hydrangea, peony, violet, orchid |
+
+| Key | Action |
+| :--- | :--- |
+| `I` / `F1` | Show all shortcuts |
+| `M` | Plant menu (arrows move, `Tab` or `1`–`4` switches group, `Enter` grows, `Esc` goes back) |
+| `1` – `4` | Jump to Trees / Fruit / House plants / Flowers |
+| `T` / `P` or `→` / `←` | Next / previous plant in the group |
+| `X` | Random plant from any group |
+| `R` | Regrow |
+| `N` | Choose decorations (trees and fruit trees) |
+| `A` / `Z` | Add all / remove all decorations |
+| `C` | Cycle leaf color |
+| `D` | Time of day: auto, day, night |
+| `E` | Weather: clear, rain, snow, storm |
+| `W` | Wind strength |
+| `G` | Growth speed |
+| `F` | Amount of ground flowers and wildlife |
+| `L` | Loop: a slideshow with a random plant about every 30 seconds |
+| `K` | Background on / off |
+| `H` | Hide / show the bottom bar |
+| `Q` / `Esc` | Quit |
+
+**Decorations** depend on the tree: a swing, tree house, lanterns, festive lights, hammock, boat, tent, campfire, owl, panda and more. Your choices last until you close the script, and some only appear when the window has room for them.
+
+**Start options:**
+
+```powershell
+& "$HOME\Scripts\garden.ps1" -Type cherry -Color sakura
+& "$HOME\Scripts\garden.ps1" -Category flowers -Time night -Weather snow
+& "$HOME\Scripts\garden.ps1" -Loop -NoHud          # screensaver style
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Type` | `oak`, or any plant name (quote names with spaces, e.g. `"snake plant"`) |
+| `-Category` | `trees`, `fruit`, `house`, `flowers` (ignored if `-Type` is given) |
+| `-Color` | `green`, `sakura`, `autumn`, `lavender`, `teal`, `citrus`, `golden` |
+| `-Time` | `auto`, `day`, `night` (`-Night` also works) |
+| `-Weather` | `clear`, `rain`, `snow`, `storm` |
+| `-GrowSpeed` | `1`; from `0` (instant) to `4` |
+| `-Flora` | `5`; from `0` (none) to `10` (jungle) |
+| `-Loop`, `-NoBackground`, `-NoHud` | Off unless added |
 
 ### `snake.ps1`: multi-mode arcade Snake
 
@@ -570,81 +674,331 @@ In game and on the Game Over screen:
 | `M` | Back to the mode menu (Game Over screen) |
 | `Q` | Quit to the terminal |
 
+### `picopark.ps1`: co-op puzzle platformer
+
+Two cats tied together by a rope have to grab the key and meet at the door. There are **24 stages** with spike pits, walls, spring pads and button-operated bridges. Play with two people on one keyboard, or solo by switching cats.
+
+```powershell
+& "$HOME\Scripts\picopark.ps1"
+& "$HOME\Scripts\picopark.ps1" -Players 1p -GameMode speedrun -Level 12
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Players` | `2p`, `1p` |
+| `-GameMode` | `standard`, `speedrun` (shows a timer), `zen` (rope `+2`, spikes bounce you) |
+| `-Level` | `1`; up to `24` |
+
+| Menu key | Action |
+| :--- | :--- |
+| `1` / `2` or `Left` / `Right` | Choose co-op or solo |
+| `M` | Cycle game mode |
+| `Up` / `Down` or `L` | Choose stage |
+| `Enter` / `Space` | Start |
+| `Q` / `Esc` | Quit |
+
+| Game key | Action |
+| :--- | :--- |
+| `A` / `D`, `W` | Move and jump (cat 1) |
+| `Left` / `Right`, `Up` | Move and jump (cat 2) |
+| `Tab` / `C` | Switch cats (solo, where either set of keys moves the active cat) |
+| `R` | Retry the stage |
+| `Esc` | Back to the menu |
+| `Q` | Quit |
+
+Your best time for each stage is saved in `.picopark_best.json` (Zen runs don't count).
+
 ### `sysmon.ps1`: real-time system monitor
 
-A lightweight dashboard with Unicode progress meters and scrolling sparkline history graphs.
+A dashboard with Unicode progress meters, sparkline history graphs and a process list.
 
-* **CPU:** live usage % from a .NET `PerformanceCounter` (WMI fallback), color-coded bar and sparkline
-* **Memory:** used / total GB, percentage meter and sparkline
-* **Storage (`C:`):** used / total capacity and usage bar
-* **Network:** live `NET DOWN` and `NET UP` in B/s, KB/s or MB/s, with auto-scaling sparklines
-* **System info:** hostname, CPU model, uptime (days / hours / minutes) and a live clock
+* **CPU:** total usage with a color-coded bar and history, plus a per-core strip
+* **Memory:** used / total GB, percentage meter and history
+* **Storage:** used / total capacity for every fixed drive
+* **Network:** live download and upload rates (B/s, KB/s or MB/s) with auto-scaling graphs
+* **Processes:** PID, CPU %, memory and name, sorted by CPU or memory (shown when the window has room)
+* **System info:** computer name, CPU model, uptime and a clock
+
+```powershell
+& "$HOME\Scripts\sysmon.ps1" -IntervalMs 500
+```
+
+`-IntervalMs` sets the refresh rate: `1000` by default, from `250` to `5000`.
 
 | Key | Action |
 | :--- | :--- |
-| `Up Arrow` | Refresh faster (`-250ms`, minimum `250ms`) |
-| `Down Arrow` | Refresh slower (`+250ms`, maximum `5000ms`) |
+| `Up` / `Down` | Refresh faster / slower, in 250 ms steps |
+| `C` / `M` | Sort processes by CPU / memory |
+| `Space` | Pause / resume |
 | `Q` / `Esc` | Quit |
 
 ### `weather.ps1`: terminal weather forecast
 
-An ASCII-art dashboard powered by the Open-Meteo geocoding and forecast APIs. **No API key needed**, and it defaults to **Algiers**.
+An animated ASCII-art dashboard powered by the Open-Meteo geocoding, forecast and air quality APIs. **No API key needed**, and it defaults to **Algiers**.
 
-* **Current conditions:** temperature, feels-like, dew point, humidity, cloud cover, pressure (`hPa`), wind speed with a 16-point compass direction, gusts, and day / night ASCII art
-* **Daily highlights:** sunrise, sunset, color-coded max UV index and total precipitation (`mm`)
-* **Upcoming hours:** a 3-hour strip over the next 18 hours with condition, temperature and rain chance
-* **5-day outlook:** min / max temperature, rain chance, max wind and UV index
+* **Current conditions:** temperature, feels-like, dew point, humidity, cloud cover, pressure, wind direction, speed and gusts
+* **Daily highlights:** sunrise, sunset, max UV index, total precipitation and a practical tip
+* **Air quality:** European AQI, PM2.5, PM10 and dust
+* **Next 24 hours:** temperature and rain chance graphs
+* **5-day outlook:** condition, min / max temperature bars and rain chance
+
+It refreshes automatically every 10 minutes and keeps the last forecast on screen if a refresh fails.
+
+```powershell
+& "$HOME\Scripts\weather.ps1" -City London -Fahrenheit
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-City` | `Algiers`, or any city name |
+| `-Fahrenheit` | Off unless added (switches to °F and mph) |
 
 | Key | Action |
 | :--- | :--- |
 | `R` | Refresh the current city |
-| `C` | Enter and switch to another city |
+| `C` | Enter another city |
+| `U` | Switch between °C and °F |
 | `Q` / `Esc` | Quit |
 
-> It needs an internet connection to reach `open-meteo.com`. If a city isn't found, press `C` and type its English name (e.g. `Algiers`, `London`, `Tokyo`).
+> It needs an internet connection to reach `open-meteo.com`, and a window of about **76 columns × 29 rows**. If a city isn't found, press `C` and type its English name.
 
 ### `life.ps1`: Conway's Game of Life
 
-A cellular automaton where cells live, die or are born each generation depending on their 8 neighbors.
+A cellular automaton where cells live, die or are born each generation depending on their 8 neighbors:
+
+* A live cell with 2 or 3 live neighbors survives
+* An empty cell with exactly 3 live neighbors comes alive
+* Every other cell dies or stays empty
+
+The edges wrap around. Press `H` in the game for a live help panel that explains the rules and what is happening right now.
+
+* **Status bar:** state (running, paused, still, loop or empty), generation, population with trend and history graph, board fill, step delay, cursor position and theme
+* **Cell colors:** newborn cells are white and cells that just died leave a fading shade
+* **Loop detection:** shows when the board stops changing, or repeats with a cycle of up to 60 generations
+
+```powershell
+& "$HOME\Scripts\life.ps1" -Color mauve -Density 0.3
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Color` | `teal`, `mauve`, `green`, `peach`, `lavender`, `sapphire` |
+| `-Density` | `0.25`, the share of cells alive in a random board (`0` to `1`) |
 
 | Key | Action |
 | :--- | :--- |
-| `Arrow Keys` | Move the cursor |
-| `Enter` | Toggle the cell under the cursor |
-| `1` | Spawn a **Glider** |
-| `2` | Spawn a **Pulsar** |
-| `3` | Spawn a **Gosper Glider Gun** |
+| `H` / `F1` / `?` | Show / hide the help panel |
 | `Space` | Start / pause the simulation |
 | `N` | Step one generation |
-| `R` | Randomize the grid |
-| `X` | Clear the grid |
+| `Arrow Keys` | Move the cursor |
+| `Enter` | Toggle the cell under the cursor |
+| `1` / `2` / `3` | Spawn a **Glider** / **Pulsar** / **Gosper Glider Gun** |
+| `4` / `5` / `6` | Spawn a **Spaceship** / **R-pentomino** / **Acorn** |
+| `R` / `X` | Randomize / clear the grid |
+| `T` | Newborn colors and trails on / off |
 | `C` | Cycle color theme |
 | `+` / `-` | Faster / slower |
-| `Q` / `Esc` | Quit |
+| `Q` | Quit |
+| `Esc` | Close the help panel, or quit if it is closed |
 
 ### `clock.ps1`: block clock
 
-An oversized, centered block clock with **Pomodoro**, **stopwatch**, **countdown** and **world time** modes. Defaults to Lavender (`#B4BEFE`). Add `-Seconds` to show `HH:mm:ss`.
+A large, centered clock with **Pomodoro**, **stopwatch**, **countdown** and **world time** features, three digit fonts and a progress bar. Timers keep running when you switch views, and the clock view shows the ones still running. The terminal beeps when a Pomodoro phase or countdown ends.
+
+```powershell
+& "$HOME\Scripts\clock.ps1" -Seconds -Font slim -Color teal
+& "$HOME\Scripts\clock.ps1" -PomodoroMinutes 50 -BreakMinutes 10
+```
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Color` | `lavender`, `rosewater`, `teal`, `mauve`, `sapphire`, `peach`, `green`, `yellow`, `text` |
+| `-Font` | `block`, `slim`, `outline` |
+| `-PomodoroMinutes` / `-BreakMinutes` | `25` / `5` |
+| `-WorldZone` | `UTC`, `"New York"`, `London`, `Paris`, `Tokyo`, `Dubai` (the city `W` shows first) |
+| `-Seconds`, `-Hour12`, `-NoDate`, `-Blink`, `-Minimal` | Off unless added |
 
 | Key | Action |
 | :--- | :--- |
-| `C` | Cycle colors |
+| `P` / `K` / `N` | Pomodoro / stopwatch / countdown (press again to pause or resume) |
+| `X` | Back to the clock |
+| `Space` | Start / pause the current timer |
+| `R` | Reset the current timer |
+| `L` | Lap (stopwatch, shows the last 5 with split times) |
+| `Up` / `Down` | Pomodoro `±5` minutes, countdown `±1` minute |
+| `Left` / `Right` | Pomodoro `±1` minute |
+| `+` / `-` | Pomodoro or countdown `±1` minute |
+| `1` / `2` / `3` | Pomodoro presets: 25/5, 50/10, 90/15 |
+| `Tab` | Switch between focus and break |
+| `W` | Show the world clock and cycle cities |
+| `C` / `F` | Cycle color / font |
+| `S` / `T` | Seconds / 12 or 24 hour |
+| `D` / `G` / `B` | Date / progress bar / blinking colon |
+| `H` | Shortcut bar |
+| `M` | Zen mode (hide date, bar and shortcuts) |
 | `Q` / `Esc` | Quit |
 
-### `aquarium.ps1`, `donut.ps1` and `typing.ps1`
+### `aquarium.ps1`: animated aquarium
 
-* **`aquarium.ps1`**: an animated Catppuccin ASCII aquarium with fish feeding, bubbles and themes.
-* **`typing.ps1`**: a typing speed (WPM) and accuracy test. Your personal best is saved in `.typing_pb.json`.
-* **`donut.ps1`**: a spinning 3D ASCII torus with adjustable speed and color cycling.
+An ASCII aquarium with solo fish and schools, jellyfish, a food-hunting crab, visiting sharks, kelp, bubbles and a day / night cycle. Larger windows also get a treasure chest and a castle.
 
-`donut.ps1` keys:
+| Option | Values (default first) |
+| :--- | :--- |
+| `-FishCount` | `12`; from `1` to `60` |
+| `-Theme` | `catppuccin`, `deepsea`, `coral`, `midnight`, `sunset`, `neon` |
+| `-Speed` | `1.0`; from `0.25` to `3.0` |
+| `-NoBackground`, `-NoHud` | Off unless added |
 
 | Key | Action |
 | :--- | :--- |
-| `Up` / `Down` or `+` / `-` | Rotation speed (`0.25x` to `3.00x`) |
-| `C` | Cycle Catppuccin color |
+| `F` / `D` | Add / remove a fish |
+| `V` | Add a school of fish |
+| `E` | Feed |
+| `B` | Burst of bubbles |
+| `S` | Call a shark |
+| `J` | Add a jellyfish (at 6 or more, clears them all) |
+| `C` | Cycle theme |
+| `N` | Time of day: auto, day, night |
+| `G` | Light rays and plankton on / off |
+| `K` / `H` | Background / status line on / off |
+| `Up` / `Down` or `+` / `-` | Faster / slower |
 | `Space` | Pause / resume |
 | `Q` / `Esc` | Quit |
+
+### `cmatrix.ps1`: Matrix digital rain
+
+Falling character streams with depth (near ones are brighter and faster). The status line hides after a few seconds and returns when you press a control key.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Color` | `green`, `lavender`, `teal`, `sapphire`, `mauve`, `rosewater`, `red`, `gold`, `rainbow` |
+| `-Charset` | `mixed`, `katakana`, `binary`, `hex`, `ascii` |
+| `-Density` | `6`; from `1` to `10` |
+| `-Speed` | `45` ms per frame, `10` to `150` (lower is faster) |
+| `-NoHud` | Off unless added |
+
+| Key | Action |
+| :--- | :--- |
+| `Up` / `Down` or `+` / `-` | More / less density |
+| `Right` / `Left` | Faster / slower |
+| `C` / `G` | Cycle color / character set |
+| `H` | Pin the status line |
+| `R` | Reset |
+| `Space` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+### `pipes.ps1`: growing pipes
+
+Colorful pipes that wrap around the screen edges and never overlap. The screen clears when it gets too full.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Color` | `rainbow`, `mix`, `fire`, `ocean`, `lavender`, `teal`, `sapphire`, `mauve`, `rosewater`, `green`, `peach` |
+| `-Style` | `rounded`, `heavy`, `double`, `block`, `ascii` |
+| `-Density` | `6`; from `1` to `10` |
+| `-Pipes` | `0` (follow density), or an exact count up to `500` |
+| `-Speed` | `30` ms per frame, `5` to `150` (lower is faster) |
+| `-Trail` | `0` (pipes stay), or keep the last N cells, up to `500` |
+| `-Fill` | `55`% of the screen before a reset (when trails are off), `10` to `95` |
+| `-Curve` | `18`% chance to turn at each step, `0` to `100` |
+| `-NoHud` | Off unless added |
+
+| Key | Action |
+| :--- | :--- |
+| `Right` / `Left` or `]` / `[` | More / less density |
+| `1` – `9`, `0` | Set density 1 to 10 |
+| `Up` / `Down` or `+` / `-` | Faster / slower |
+| `C` / `S` | Cycle color / style |
+| `T` | Cycle trail length: off, 24, 64, 160 |
+| `R` / `H` | Reset / status line |
+| `Space` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+### `stars.ps1`: warp-speed starfield
+
+A 3D starfield with steering, hyperdrive, warp trails, shooting stars and a twinkling backdrop.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Stars` | `0` (auto, scales with the window), up to `3000` |
+| `-Speed` | `1.0`; from `0.25` to `4.0` |
+| `-Palette` | `aurora`, `ocean`, `rose`, `ember`, `mono`, `rainbow` |
+| `-NoBackdrop`, `-NoHud` | Off unless added |
+
+| Key | Action |
+| :--- | :--- |
+| `Up` / `Down` | Faster / slower |
+| `Left` / `Right`, `PgUp` / `PgDn` | Steer |
+| `Home` or `0` | Re-center |
+| `Space` | Hyperdrive on / off |
+| `[` / `]` or `-` / `+` | Fewer / more stars |
+| `W` | Trails: off, auto, long |
+| `C` | Cycle palette |
+| `B` | Backdrop on / off |
+| `H` | Pin the status line |
+| `P` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+### `donut.ps1`: spinning 3D shapes
+
+A shaded 3D renderer with five shapes: donut, planet, goat, knot and cube.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Shape` | `donut`, `planet`, `goat`, `knot`, `cube` |
+| `-Color` | `mauve`, `teal`, `peach`, `lavender`, `red`, `green`, `yellow`, `rainbow` |
+| `-Speed` | `1.0`; from `0.25` to `3.0` |
+
+| Key | Action |
+| :--- | :--- |
+| `S` / `C` | Cycle shape / color |
+| `Up` / `Down` or `+` / `-` | Faster / slower |
+| `Space` | Pause / resume |
+| `Q` / `Esc` | Quit |
+
+The planet and goat keep some of their own colors whatever theme you pick, except in `rainbow`.
+
+### `fire.ps1`: truecolor fire
+
+Flames with rising embers, adjustable height and wind, and an auto show mode.
+
+| Option | Values (default first) |
+| :--- | :--- |
+| `-Palette` | `fire`, `ice`, `plasma`, `toxic`, `royal` |
+| `-Speed` | `30` ms per frame, `10` to `120` (lower is faster) |
+
+| Key | Action |
+| :--- | :--- |
+| `C` | Cycle palette |
+| `A` | Auto show: random gusts, bursts and palette changes |
+| `Up` / `Down` | Taller / shorter flames |
+| `Left` / `Right` | Wind (`0` to calm it) |
+| `B` | Burst |
+| `Space` | Pause / resume |
+| `H` | Hide / show the status bar |
+| `Q` / `Esc` | Quit |
+
+### `lavat.ps1`: lava lamp
+
+Blobs of wax that heat up, rise, cool and sink. Themes: Sunset, Nebula, Ocean, Matcha, Magma, Mono and Rainbow.
+
+| Option | Values |
+| :--- | :--- |
+| `-Blobs` | `8` by default, from `2` to `24` |
+| `-Fps` | `30` by default, from `10` to `60` |
+
+| Key | Action |
+| :--- | :--- |
+| `C` | Cycle theme |
+| `+` / `-` | Add / remove a blob |
+| `Up` / `Down` | Faster / slower |
+| `Space` | Pause / resume |
+| `H` | Hide / show the status bar |
+| `Q` / `Esc` | Quit |
+
+### `typing.ps1`: typing test
+
+A typing speed (WPM) and accuracy test. Your personal best is saved in `.typing_pb.json`.
 
 ### The global `launcher` command
 
@@ -685,7 +1039,7 @@ Copy-Item .\Scripts\*.ps1 "$env:USERPROFILE\Scripts\"
 Get-ChildItem "$env:USERPROFILE\Scripts\*.ps1" | Unblock-File
 ```
 
-> Your high scores (`.snake_hs.json`, `.tetris_hs.json`, `.breakout_hs.json`, `.highway_hs.json`) and typing best (`.typing_pb.json`) are saved next to the scripts. They are in `.gitignore` so they stay private.
+> Your high scores (`.snake_hs.json`, `.tetris_hs.json`, `.breakout_hs.json`, `.highway_hs.json`) typing best (`.typing_pb.json`) and Pico Park times (`.picopark_best.json`) are saved next to the scripts. They belong in `.gitignore` so they stay private.
 
 ### Script troubleshooting
 
@@ -877,6 +1231,8 @@ git push
 | Some apps get tiled badly | Run `komorebic fetch-asc` and check that `app_specific_configuration_path` points to your `applications.json` |
 | Fastfetch logo is missing | Fix the `C:/Users/PC/...` path in `Fastfetch/config.jsonc` and in the profile |
 | Script doesn't run at startup | Open `%LOCALAPPDATA%\start-wm.log` (a `FAILED:` line names the problem), check the path in Task Scheduler, and run `start-wm.ps1` by hand once |
+| kotofetch build fails with `linker 'link.exe' not found` | Switch Rust to the GNU toolchain: `rustup default stable-x86_64-pc-windows-gnu`, then run `cargo install --path .` again. See [Step 13](#step-13-kotofetch-optional) |
+| `kotofetch` is not recognized | Restart the terminal, and check that `%USERPROFILE%\.cargo\bin` is in your `PATH` |
 | `scoop install` can't find a package | Run `scoop bucket add extras`, then `scoop search <name>` |
 
 ---
@@ -890,6 +1246,7 @@ A huge thanks to the following creators and repositories that inspired this setu
 * **[MrDLingters / Win11TokyoNight](https://github.com/MrDLingters/Win11TokyoNight/tree/main)** - A fantastic Windows customization repository that helped shape this setup.
 * **[Windows Ricing Guide (by darrenlingters3512)](https://www.youtube.com/watch?v=9RJre4byy2g&t=2236s)** - This complete installation tutorial was incredibly helpful for learning how to install and configure tools like Komorebi, Masir, and YASB from scratch.
 * **[amnweb / yasb-themes](https://github.com/amnweb/yasb-themes)** - My YASB bar started from the "Simple Widgets" theme by **elrondforwin**.
+* **[hxpe-dev / kotofetch](https://github.com/hxpe-dev/kotofetch)** - The Japanese quote tool shown in the terminal.
 * **[Catppuccin](https://github.com/catppuccin/catppuccin)** - The color palette used everywhere.
 
 ---
