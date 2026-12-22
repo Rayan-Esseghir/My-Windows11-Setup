@@ -71,7 +71,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 <br><sub>Nine terminals in the Grid layout: the launcher, games, animations and tools, all running at once</sub>
 <br><br>
 <img src="images/life_rain_weather_stars.jpg" width="49%" alt="Life, Rain, Weather and Stars scripts"/>
-<img src="images/aquarium_cmatrix_donut_pipes_lavat_fire.jpg" width="49%" alt="Aquarium, CMatrix, Donut, Pipes, Lavat and Fire scripts"/>
+<img src="images/aquarium_cmatrix_donut_pipes_lavat_fire.png" width="49%" alt="Aquarium, CMatrix, Donut, Pipes, Lavat and Fire scripts"/>
 <br><sub>Life, Rain, Weather &amp; Stars &nbsp;·&nbsp; Aquarium, CMatrix, Donut, Pipes, Lavat &amp; Fire</sub>
 <br><br>
 <img src="images/trees.png" width="49%" alt="Garden script growing trees"/>
