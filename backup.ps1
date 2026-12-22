@@ -1,8 +1,7 @@
 <#
 .SYNOPSIS
     Copies your live configs into this repo, ready to commit.
-    The weather API key in YASB's config.yaml is replaced with a placeholder,
-    and your user folder is normalized to C:\Users\PC for install.ps1.
+    The weather API key in YASB's config.yaml is replaced with a placeholder.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\backup.ps1
@@ -10,6 +9,7 @@
     powershell -ExecutionPolicy Bypass -File .\backup.ps1 -Style Classic
     powershell -ExecutionPolicy Bypass -File .\backup.ps1 -Shell PS7
     powershell -ExecutionPolicy Bypass -File .\backup.ps1 -IncludeStartWm
+    powershell -ExecutionPolicy Bypass -File .\backup.ps1 -NormalizeUser
 #>
 param(
     [ValidateSet("Minimal", "Classic")]
@@ -17,6 +17,7 @@ param(
     [ValidateSet("PS5", "PS7")]
     [string]$Shell = "PS5",
     [switch]$IncludeStartWm,
+    [switch]$NormalizeUser,
     [switch]$DryRun
 )
 
@@ -139,7 +140,7 @@ foreach ($item in $items) {
 
     $dest = Join-Path $Repo $item.To
     $text = [IO.File]::ReadAllText($item.From)
-    $text = Convert-ToPlaceholderUser $text
+    if ($NormalizeUser) { $text = Convert-ToPlaceholderUser $text }
 
     if ($item.MaskApiKey) {
         $text = [regex]::Replace(
@@ -163,7 +164,8 @@ if (Test-Path -LiteralPath $themeSrc) {
     Get-ChildItem -LiteralPath $themeSrc -Filter *.xaml | ForEach-Object {
         $rel  = "Flow Launcher\Themes\$($_.Name)"
         $dest = Join-Path $Repo $rel
-        $text = Convert-ToPlaceholderUser ([IO.File]::ReadAllText($_.FullName))
+        $text = [IO.File]::ReadAllText($_.FullName)
+        if ($NormalizeUser) { $text = Convert-ToPlaceholderUser $text }
         Save-TextIfChanged -Dest $dest -RelPath $rel -Text $text
     }
 } else {

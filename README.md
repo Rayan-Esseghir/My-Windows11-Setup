@@ -1242,7 +1242,7 @@ git commit -m "Update configs"
 git push
 ```
 
-`backup.ps1` replaces your weather API key with `YOUR_API_KEY_HERE` before copying and keeps the `.ps1` files byte for byte (the BOM that Windows PowerShell 5.1 needs). It does **not** touch `Scripts/`: the scripts live in this repo, so edit them here. Always check `git diff` and your screenshots for usernames, IPs and Wi-Fi names before pushing.
+`backup.ps1` replaces your weather API key with `YOUR_API_KEY_HERE`, preserves the UTF-8 BOM for Windows PowerShell 5.1 profiles, and skips unchanged files. Pass `-DryRun` to preview, `-Style Classic` to back up the Classic prompt/profile, `-Shell PS7` for PowerShell 7, `-NormalizeUser` to replace your user folder with `C:\Users\PC`, or `-IncludeStartWm` to also copy `~\start-wm.ps1`. It does **not** touch `Scripts/` or `start-wm.ps1` by default: those live in this repo, so edit them here. Always check `git diff` and your screenshots for usernames, IPs and Wi-Fi names before pushing.
 
 ---
 
