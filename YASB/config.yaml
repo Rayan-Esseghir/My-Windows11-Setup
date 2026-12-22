@@ -114,7 +114,7 @@ widgets:
         action: "toggle_gallery"
       engine:
         enabled: true
-        animation: "diamond" # circle/slide_top/diamond/split
+        animation: "circle" # circle/slide_top/diamond/split
       gallery:
         image_width: 520
         image_corner_radius: 0
