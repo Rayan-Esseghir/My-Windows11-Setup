@@ -116,7 +116,7 @@ Yazi's optional helpers (`7zip`, `ffmpeg`, `jq`, `fd`, `ripgrep`, `fzf`, `zoxide
 ## Quick install (recommended)
 
 > [!WARNING]
-> Read the scripts before running them, and back up your own configs first. The installer makes a `.bak` copy of every file it replaces.
+> Read the scripts before running them, and back up your own configs first. The installer makes a `.bak` copy of every config file it replaces.
 
 **1. Install Git** (skip if you have it), then open Windows Terminal once:
 
@@ -132,31 +132,59 @@ cd My-Windows11-Setup
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
+With no switches you get an interactive menu: toggle one or more items at a time (e.g. `4 5 T`, or `A` for all), cycle the install mode (`M`), prompt style (`S`), PowerShell profile target (`P`), or dry-run preview (`D`), then press **Enter**.
+
+### Components
+
+| Component | Apps | Configs |
+| :--- | :--- | :--- |
+| `Core` | Komorebi, whkd, YASB, Masir, Oh My Posh, Nerd Font | YASB, Komorebi, whkd, app rules |
+| `Terminal` | Windows Terminal, Oh My Posh, Fastfetch, Cava, Nerd Font | Terminal, profile, prompt theme, Fastfetch, Cava |
+| `Tools` | Yazi, fzf, fd, zoxide, ripgrep, jq, FFmpeg, ImageMagick, 7zip | none |
+| `Launcher` | Flow Launcher | Themes |
+| `Editor` | VSCode | none |
+| `Scripts` | none | Games and tools in `~\Scripts`, plus the `launcher` command |
+
+`Core` and `Tools` use **Scoop** (installed if missing, along with `git` if not already in `PATH`). The other apps come from **winget**.
+
 ### Options
 
 | Switch | What it does |
 | :--- | :--- |
+| `-All` | Installs every component without showing the menu |
+| `-Menu` | Opens the interactive menu (even when other switches like `-DryRun` or `-Only` are passed) |
+| `-List` | Prints every component and its packages, then exits |
+| `-Only A,B` | Installs only these components |
+| `-Skip A,B` | Installs everything except these |
+| `-DryRun` | Previews every action and file status without changing anything |
 | `-Extras` | Also installs TranslucentTB |
-| `-HideTaskbar` | Also installs [THide](#hide-the-windows-taskbar-thide). It asks for admin permission once, because it uses an MSI installer |
+| `-HideTaskbar` | Also installs [THide](#hide-the-windows-taskbar-thide) (asks for admin permission; works with `-SkipApps`) |
 | `-Style Minimal` / `-Style Classic` | Picks the [prompt style](#step-9-powershell-profile-oh-my-posh-and-fastfetch). **Minimal** is the default |
-| `-StartupTask` | Also creates the `StartKomorebiYASB` [login task](#startup-automation) that runs `start-wm.ps1` |
-| `-SkipApps` | Doesn't install any apps (only copies configs) |
-| `-SkipConfigs` | Doesn't copy any configs (only installs apps) |
-
-Example with several switches:
+| `-Shell PS5` / `PS7` / `Both` | Picks which PowerShell profile to update. **PS5** (Windows PowerShell 5.1) is the default |
+| `-StartupTask` | Creates the `StartKomorebiYASB` [login task](#startup-automation) |
+| `-SkipApps` | Only copies configs |
+| `-SkipConfigs` | Only installs apps |
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Extras -HideTaskbar -Style Classic
+.\install.ps1 -List                                            # list components and packages
+.\install.ps1 -All -DryRun                                     # preview full install
+.\install.ps1 -Menu -DryRun                                    # pick options in menu, preview only
+.\install.ps1 -Only Terminal,Scripts                           # just the terminal setup and games
+.\install.ps1 -Skip Editor,Launcher -HideTaskbar               # everything else, no taskbar
+.\install.ps1 -Only Terminal -SkipApps -Style Classic          # switch prompt style
+.\install.ps1 -Only Terminal -SkipApps -Shell Both             # update both PS 5.1 and PS 7 profiles
+.\install.ps1 -SkipApps -SkipConfigs -StartupTask              # only create the login task
 ```
 
-### What the script does
+> If PowerShell blocks the script, prefix the command with `powershell -ExecutionPolicy Bypass -File`.
 
-1. Installs **Scoop** (if missing), adds the `extras` bucket, and installs `git`, `7zip`, `komorebi`, `whkd` and `yasb`
-2. Installs the **winget** apps listed above
-3. Installs the **JetBrainsMono Nerd Font**
-4. Copies every config to the right folder, replacing `C:\Users\PC` inside the files with **your** user folder (a `.bak` copy is kept of anything it replaces)
-5. Sets `KOMOREBI_CONFIG_HOME` and downloads Komorebi's application rules (`komorebic fetch-asc`)
-6. Copies the [terminal scripts and games](#terminal-scripts-and-games) to `~\Scripts`, unblocks them and adds the `launcher` command to your profile
+### Safe to run again
+
+- A config is backed up (`.bak-<date>`) and replaced only if its content differs (or if a Windows PowerShell 5.1 profile is missing its UTF-8 BOM). Re-running with `Terminal` and `Scripts` keeps the `launcher` command intact without creating redundant backups. Files in `~\Scripts` are overwritten without a backup.
+- `C:\Users\PC` inside configs is replaced with **your** user folder.
+- Already-installed Scoop and winget packages are skipped cleanly.
+- Windows Terminal settings are detected across Store, Preview, and unpackaged installs.
+- A failed step doesn't stop the run. All failures are listed at the end (returning exit code `1`), along with next steps for what you picked.
 
 ### Then do these manual steps
 
@@ -351,14 +379,15 @@ This repo keeps **two prompt styles**, and `install.ps1` can set up either one:
 Install a style with the script (both styles are installed to the same live file names, so nothing else changes):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1                  # Minimal
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -All             # Minimal
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Style Classic   # Classic
 ```
 
-To **switch style later** without reinstalling any apps, add `-SkipApps`, then open a new terminal:
+To **switch style later** without reinstalling any apps, use `-Only Terminal -SkipApps` (add `-Shell PS7` or `-Shell Both` if you use PowerShell 7), then open a new terminal:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -SkipApps -Style Classic
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Only Terminal -SkipApps -Style Classic
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Only Terminal -SkipApps -Shell Both
 ```
 
 In both styles the `fastfetch` command in the profile is **width-aware**, so it still looks good in a narrow split window:
@@ -384,7 +413,7 @@ Copy-Item .\Fastfetch\* "$env:USERPROFILE\.config\fastfetch\"
 
 The profile and the Fastfetch config contain paths like `C:/Users/PC/...`. **Replace `PC` with your username** (the quick installer does this for you).
 
-> This profile is for **Windows PowerShell 5.1** (`Documents\WindowsPowerShell`). For PowerShell 7 the profile folder is `Documents\PowerShell`.
+> By default the installer updates **Windows PowerShell 5.1** (`Documents\WindowsPowerShell`). Pass `-Shell PS7` or `-Shell Both` to also update **PowerShell 7** (`Documents\PowerShell`).
 
 **Fastfetch:** a custom planet ASCII logo, with Hardware, Software and System boxes. Wi-Fi and local IP are left out on purpose, so screenshots stay private.
 
@@ -1002,7 +1031,7 @@ A typing speed (WPM) and accuracy test. Your personal best is saved in `.typing_
 
 ### The global `launcher` command
 
-`install.ps1` adds this to your profile for you (only once). To do it by hand, add this function to your PowerShell `$PROFILE`:
+The `Scripts` component of `install.ps1` adds this to your profile if it is missing. To do it by hand, add this function to your PowerShell `$PROFILE`:
 
 ```powershell
 function launcher {
@@ -1164,7 +1193,7 @@ My-Windows11-Setup/
 ├── README.md
 ├── LICENSE                     # MIT
 ├── .gitignore                  # Ignores backups, secrets and game save files
-├── install.ps1                 # Installs apps + copies configs
+├── install.ps1                 # Modular installer (menu, -Only, -Skip, -DryRun)
 ├── backup.ps1                  # Copies your live configs into this repo
 ├── start-wm.ps1                # Starts Komorebi, whkd, Masir and YASB (run at login)
 ├── images/                     # Screenshots
@@ -1233,6 +1262,7 @@ git push
 | Script doesn't run at startup | Open `%LOCALAPPDATA%\start-wm.log` (a `FAILED:` line names the problem), check the path in Task Scheduler, and run `start-wm.ps1` by hand once |
 | kotofetch build fails with `linker 'link.exe' not found` | Switch Rust to the GNU toolchain: `rustup default stable-x86_64-pc-windows-gnu`, then run `cargo install --path .` again. See [Step 13](#step-13-kotofetch-optional) |
 | `kotofetch` is not recognized | Restart the terminal, and check that `%USERPROFILE%\.cargo\bin` is in your `PATH` |
+| The installer ends with a list of problems | Fix the cause, then re-run only that part, for example `.\install.ps1 -Only Tools` |
 | `scoop install` can't find a package | Run `scoop bucket add extras`, then `scoop search <name>` |
 
 ---
