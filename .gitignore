@@ -26,3 +26,9 @@ secrets.*
 # OS files
 Thumbs.db
 desktop.ini
+
+# YASB 3.0
+*.dmp
+cache/
+dumps/
+__pycache__/

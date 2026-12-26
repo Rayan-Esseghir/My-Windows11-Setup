@@ -1,0 +1,4 @@
+Name      Id                 Type    Version  Source
+----------------------------------------------------
+Felidbar  scartoni.felidbar  config  1        yasb-addons
+Battery   Battery            widget  1        YASB

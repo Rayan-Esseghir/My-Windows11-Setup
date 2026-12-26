@@ -12,6 +12,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 - [What's in this setup](#whats-in-this-setup)
 - [Quick install (recommended)](#quick-install-recommended)
 - [Manual installation](#manual-installation)
+- [YASB 3.0 (dev build)](#yasb-30-dev-build-manual-install)
 - [Keybindings](#keybindings)
 - [Terminal scripts and games](#terminal-scripts-and-games)
 - [Windows tweaks](#windows-tweaks)
@@ -29,7 +30,10 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 
 <div align="center">
 <img src="images/yasb.png" width="100%" alt="YASB status bar"/>
-<br><sub>YASB status bar</sub>
+<br><sub>YASB 2 status bar (set up by <code>install.ps1</code>)</sub>
+<br><br>
+<img src="images/yasb3_bar.png" width="100%" alt="YASB 3.0 status bar with the Felidbar theme"/>
+<br><sub>YASB 3.0 status bar (Felidbar theme, <a href="#yasb-30-dev-build-manual-install">manual install</a>)</sub>
 </div>
 
 ### Tiling layouts (Komorebi)
@@ -133,6 +137,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 With no switches you get an interactive menu: toggle one or more items at a time (e.g. `4 5 T`, or `A` for all), cycle the install mode (`M`), prompt style (`S`), PowerShell profile target (`P`), or dry-run preview (`D`), then press **Enter**.
+
+> [!IMPORTANT]
+> The installer sets up **YASB 2** only. **YASB 3.0 is not included** because it is still a dev build. To try it, follow the [manual YASB 3.0 steps](#yasb-30-dev-build-manual-install).
 
 ### Components
 
@@ -324,6 +331,41 @@ Start the bar with `yasbc start`, or reload it with `yasbc reload` (it also watc
 | Komorebi workspaces, active layout, active window | Clock | Cava, weather, RAM, wallpapers, battery, power menu |
 
 Press `Alt + W` to open the wallpaper gallery.
+
+### YASB 3.0 (dev build, manual install)
+
+> [!WARNING]
+> YASB 3.0 is **not part of `install.ps1`** because it is still a dev build, so expect bugs and changes. It can't read a YASB 2 `config.yaml`, and not every YASB 2 widget is available yet.
+
+**1. Stop YASB 2 and back up your config** (run from any PowerShell window):
+
+```powershell
+yasbc stop
+if (Test-Path "$env:USERPROFILE\.config\yasb") {
+    Copy-Item "$env:USERPROFILE\.config\yasb" "$env:USERPROFILE\.config\yasb-v2-backup" -Recurse
+}
+```
+
+If you installed YASB 2 with Scoop, I suggest removing it so the two versions don't clash: `scoop uninstall yasb`.
+
+**2. Install the dev build.** Download `yasb-dev-x64.msi` (or `yasb-dev-aarch64.msi` for ARM) from the [YASB dev release](https://github.com/amnweb/yasb/releases/tag/dev) and run it. WinGet, Scoop and Chocolatey still install YASB 2.
+
+**3. Copy my config** from the repo folder:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\yasb" | Out-Null
+Copy-Item ".\YASB 3.0\config\*" "$env:USERPROFILE\.config\yasb" -Recurse -Force
+```
+
+**4. Install the addons.** [`YASB 3.0/addons.txt`](YASB%203.0/addons.txt) lists the ones I use. Install each by its ID:
+
+```powershell
+yasbc addons install <id>
+```
+
+**5. Start the bar** with `yasbc start`.
+
+More help: [YASB 3 docs](https://docs.yasb.dev/dev).
 
 ### Hide the Windows taskbar (THide)
 
@@ -1219,10 +1261,13 @@ My-Windows11-Setup/
 ├── Scripts/                    # launcher, games, animations, tools
 ├── Terminal/
 │   └── settings.json
-└── YASB/
-    ├── config.yaml
-    ├── styles.css
-    └── theme.json
+├── YASB/                       # YASB 2
+│   ├── config.yaml
+│   ├── styles.css
+│   └── theme.json
+└── YASB 3.0/                   # Dev build, manual install
+    ├── config/
+    └── addons.txt
 ```
 
 ---
