@@ -1,0 +1,35 @@
+{
+  "name": "macchiato",
+  "colors": {
+    "base": "#24273a",
+    "crust": "#181926",
+    "text": "#cad3f5",
+    "subtext0": "#a5adcb",
+    "surface0": "#363a4f",
+    "surface1": "#494d64",
+    "overlay0": "#6e738d",
+    "overlay2": "#939ab7",
+    "blue": "#8aadf4",
+    "sapphire": "#7dc4e4",
+    "lavender": "#b7bdf8",
+    "mauve": "#c6a0f6",
+    "green": "#a6da95",
+    "yellow": "#eed49f",
+    "peach": "#f5a97f",
+    "red": "#ed8796",
+    "maroon": "#ee99a0",
+    "pink": "#f5bde6"
+  },
+  "terminal": { "scheme": "Catppuccin Macchiato", "opacity": 65, "acrylic": true },
+  "komorebi": {
+    "palette": "Custom",
+    "colours": {
+      "base_00": "#24273a", "base_01": "#181926", "base_02": "#363a4f", "base_03": "#6e738d",
+      "base_04": "#a5adcb", "base_05": "#cad3f5", "base_06": "#cad3f5", "base_07": "#cad3f5",
+      "base_08": "#ed8796", "base_09": "#f5a97f", "base_0a": "#eed49f", "base_0b": "#a6da95",
+      "base_0c": "#7dc4e4", "base_0d": "#8aadf4", "base_0e": "#c6a0f6", "base_0f": "#ee99a0"
+    },
+    "accent": "Base0D"
+  },
+  "wallpaper": null
+}

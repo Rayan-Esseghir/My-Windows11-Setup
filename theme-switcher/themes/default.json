@@ -1,0 +1,36 @@
+{
+  "name": "default",
+  "colors": {
+    "base": "#1e1e2e",
+    "crust": "#11111b",
+    "text": "#cdd6f4",
+    "subtext0": "#a6adc8",
+    "surface0": "#313244",
+    "surface1": "#45475a",
+    "overlay0": "#6c7086",
+    "overlay2": "#9399b2",
+    "blue": "#89b4fa",
+    "sapphire": "#74c7ec",
+    "lavender": "#b4befe",
+    "mauve": "#cba6f7",
+    "green": "#a6e3a1",
+    "yellow": "#f9e2af",
+    "peach": "#fab387",
+    "red": "#f38ba8",
+    "maroon": "#eba0ac",
+    "hover": "#28283c",
+    "hover_border": "#32324b",
+    "alert_text": "#c4b5a2"
+  },
+  "terminal": {
+    "scheme": "Catppuccin Mocha",
+    "opacity": 65,
+    "acrylic": true
+  },
+  "komorebi": {
+    "palette": "Catppuccin",
+    "name": "Mocha",
+    "accent": "Blue"
+  },
+  "wallpaper": null
+}

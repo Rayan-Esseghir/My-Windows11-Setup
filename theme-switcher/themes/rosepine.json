@@ -1,0 +1,35 @@
+{
+  "name": "rosepine",
+  "colors": {
+    "base": "#191724",
+    "crust": "#12101a",
+    "text": "#e0def4",
+    "subtext0": "#908caa",
+    "surface0": "#26233a",
+    "surface1": "#403d52",
+    "overlay0": "#6e6a86",
+    "overlay2": "#908caa",
+    "blue": "#31748f",
+    "sapphire": "#9ccfd8",
+    "lavender": "#c4a7e7",
+    "mauve": "#c4a7e7",
+    "green": "#9ccfd8",
+    "yellow": "#f6c177",
+    "peach": "#ea9a97",
+    "red": "#eb6f92",
+    "maroon": "#ebbcba",
+    "pink": "#ebbcba"
+  },
+  "terminal": { "scheme": "Rose Pine", "opacity": 68, "acrylic": true },
+  "komorebi": {
+    "palette": "Custom",
+    "colours": {
+      "base_00": "#191724", "base_01": "#12101a", "base_02": "#26233a", "base_03": "#6e6a86",
+      "base_04": "#908caa", "base_05": "#e0def4", "base_06": "#e0def4", "base_07": "#e0def4",
+      "base_08": "#eb6f92", "base_09": "#f6c177", "base_0a": "#ebbcba", "base_0b": "#9ccfd8",
+      "base_0c": "#9ccfd8", "base_0d": "#c4a7e7", "base_0e": "#c4a7e7", "base_0f": "#31748f"
+    },
+    "accent": "Base0D"
+  },
+  "wallpaper": null
+}

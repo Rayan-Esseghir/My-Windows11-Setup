@@ -1,0 +1,34 @@
+{
+  "name": "kanagawa",
+  "colors": {
+    "base": "#1f1f28",
+    "crust": "#16161d",
+    "text": "#dcd7ba",
+    "subtext0": "#c8c093",
+    "surface0": "#2a2a37",
+    "surface1": "#363646",
+    "overlay0": "#54546d",
+    "overlay2": "#727169",
+    "blue": "#7e9cd8",
+    "sapphire": "#7fb4ca",
+    "lavender": "#957fb8",
+    "mauve": "#957fb8",
+    "green": "#98bb6c",
+    "yellow": "#e6c384",
+    "peach": "#ffa066",
+    "red": "#e46876",
+    "maroon": "#d27e99"
+  },
+  "terminal": { "scheme": "Kanagawa Wave", "opacity": 68, "acrylic": true },
+  "komorebi": {
+    "palette": "Custom",
+    "colours": {
+      "base_00": "#1f1f28", "base_01": "#16161d", "base_02": "#2a2a37", "base_03": "#54546d",
+      "base_04": "#c8c093", "base_05": "#dcd7ba", "base_06": "#dcd7ba", "base_07": "#dcd7ba",
+      "base_08": "#e46876", "base_09": "#ffa066", "base_0a": "#e6c384", "base_0b": "#98bb6c",
+      "base_0c": "#7fb4ca", "base_0d": "#7e9cd8", "base_0e": "#957fb8", "base_0f": "#d27e99"
+    },
+    "accent": "Base0D"
+  },
+  "wallpaper": null
+}

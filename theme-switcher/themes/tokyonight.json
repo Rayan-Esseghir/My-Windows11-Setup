@@ -1,0 +1,50 @@
+{
+  "name": "tokyonight",
+  "colors": {
+    "base": "#1a1b26",
+    "crust": "#16161e",
+    "text": "#c0caf5",
+    "subtext0": "#a9b1d6",
+    "surface0": "#292e42",
+    "surface1": "#414868",
+    "overlay0": "#565f89",
+    "overlay2": "#737aa2",
+    "blue": "#7aa2f7",
+    "sapphire": "#7dcfff",
+    "lavender": "#b4f9f8",
+    "mauve": "#bb9af7",
+    "green": "#9ece6a",
+    "yellow": "#e0af68",
+    "peach": "#ff9e64",
+    "red": "#f7768e",
+    "maroon": "#db4b4b"
+  },
+  "terminal": {
+    "scheme": "Tokyo Night",
+    "opacity": 65,
+    "acrylic": true
+  },
+  "komorebi": {
+    "palette": "Custom",
+    "colours": {
+      "base_00": "#1a1b26",
+      "base_01": "#16161e",
+      "base_02": "#292e42",
+      "base_03": "#565f89",
+      "base_04": "#a9b1d6",
+      "base_05": "#c0caf5",
+      "base_06": "#c0caf5",
+      "base_07": "#c0caf5",
+      "base_08": "#f7768e",
+      "base_09": "#ff9e64",
+      "base_0a": "#e0af68",
+      "base_0b": "#9ece6a",
+      "base_0c": "#7dcfff",
+      "base_0d": "#7aa2f7",
+      "base_0e": "#bb9af7",
+      "base_0f": "#db4b4b"
+    },
+    "accent": "Base0D"
+  },
+  "wallpaper": null
+}

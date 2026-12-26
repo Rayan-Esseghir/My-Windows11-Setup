@@ -1,0 +1,184 @@
+{
+    "$schema":  "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo":  {
+                 "type":  "file",
+                 "source":  "C:/Users/PC/.config/fastfetch/planet-small.txt",
+                 "padding":  {
+                                 "top":  2,
+                                 "right":  3
+                             },
+                 "color":  {
+                               "1":  "#c0caf5",
+                               "2":  "#db4b4b",
+                               "3":  "#bb9af7",
+                               "4":  "#a9b1d6",
+                               "5":  "#e0af68",
+                               "6":  "#9ece6a",
+                               "7":  "#7dcfff",
+                               "8":  "#b4f9f8",
+                               "9":  "#7aa2f7"
+                           }
+             },
+    "display":  {
+                    "separator":  " "
+                },
+    "modules":  [
+                    "break",
+                    {
+                        "type":  "custom",
+                        "format":  "\u001b[90m┌──────────────────────Hardware──────────────────────┐"
+                    },
+                    {
+                        "type":  "host",
+                        "key":  "󰌢  PC",
+                        "keyColor":  "green"
+                    },
+                    {
+                        "type":  "board",
+                        "key":  "│ ├󰚗 ",
+                        "keyColor":  "green"
+                    },
+                    {
+                        "type":  "cpu",
+                        "key":  "│ ├󰻠 ",
+                        "keyColor":  "green",
+                        "format":  "{name} @ {freq-max}"
+                    },
+                    {
+                        "type":  "gpu",
+                        "key":  "│ ├󰍹 ",
+                        "keyColor":  "green"
+                    },
+                    {
+                        "type":  "memory",
+                        "key":  "│ ├󰑭 ",
+                        "keyColor":  "green"
+                    },
+                    {
+                        "type":  "swap",
+                        "key":  "│ ├󰓡 ",
+                        "keyColor":  "green"
+                    },
+                    {
+                        "type":  "disk",
+                        "key":  "│ ├󰋊 ",
+                        "keyColor":  "green"
+                    },
+                    {
+                        "type":  "display",
+                        "key":  "│ ├󰍺 ",
+                        "keyColor":  "green"
+                    },
+                    {
+                        "type":  "battery",
+                        "key":  "└ └󰁹 ",
+                        "keyColor":  "green"
+                    },
+                    {
+                        "type":  "custom",
+                        "format":  "\u001b[90m└────────────────────────────────────────────────────┘"
+                    },
+                    "break",
+                    {
+                        "type":  "custom",
+                        "format":  "\u001b[90m┌──────────────────────Software──────────────────────┐"
+                    },
+                    {
+                        "type":  "os",
+                        "key":  "󰄛  OS",
+                        "keyColor":  "yellow"
+                    },
+                    {
+                        "type":  "kernel",
+                        "key":  "│ ├ ",
+                        "keyColor":  "yellow"
+                    },
+                    {
+                        "type":  "bios",
+                        "key":  "│ ├󰖡 ",
+                        "keyColor":  "yellow"
+                    },
+                    {
+                        "type":  "packages",
+                        "key":  "│ ├󰏗 ",
+                        "keyColor":  "yellow"
+                    },
+                    {
+                        "type":  "shell",
+                        "key":  "└ └󰞷 ",
+                        "keyColor":  "yellow"
+                    },
+                    "break",
+                    {
+                        "type":  "de",
+                        "key":  "󰧨  DE",
+                        "keyColor":  "blue"
+                    },
+                    {
+                        "type":  "lm",
+                        "key":  "│ ├󰍁 ",
+                        "keyColor":  "blue"
+                    },
+                    {
+                        "type":  "wm",
+                        "key":  "│ ├󱂬 ",
+                        "keyColor":  "blue",
+                        "format":  "{?plugin-name}{plugin-name} (DWM){?}{/plugin-name}{pretty-name}{/}"
+                    },
+                    {
+                        "type":  "wmtheme",
+                        "key":  "│ ├󰉦 ",
+                        "keyColor":  "blue"
+                    },
+                    {
+                        "type":  "terminal",
+                        "key":  "│ ├󰆍 ",
+                        "keyColor":  "blue"
+                    },
+                    {
+                        "type":  "terminalfont",
+                        "key":  "└ └ ",
+                        "keyColor":  "blue"
+                    },
+                    {
+                        "type":  "custom",
+                        "format":  "\u001b[90m└────────────────────────────────────────────────────┘"
+                    },
+                    "break",
+                    {
+                        "type":  "custom",
+                        "format":  "\u001b[90m┌──────────────────System \u0026 Uptime───────────────────┐"
+                    },
+                    {
+                        "type":  "processes",
+                        "key":  "  ›  Tasks     ",
+                        "keyColor":  "magenta"
+                    },
+                    {
+                        "type":  "disk",
+                        "key":  "  ›  OS Age    ",
+                        "keyColor":  "magenta",
+                        "folders":  "C:\\",
+                        "format":  "{days} days"
+                    },
+                    {
+                        "type":  "uptime",
+                        "key":  "  ›  Uptime    ",
+                        "keyColor":  "magenta"
+                    },
+                    {
+                        "type":  "datetime",
+                        "key":  "  ›  DateTime  ",
+                        "keyColor":  "magenta"
+                    },
+                    {
+                        "type":  "custom",
+                        "format":  "\u001b[90m└────────────────────────────────────────────────────┘"
+                    },
+                    {
+                        "type":  "colors",
+                        "paddingLeft":  18,
+                        "symbol":  "circle"
+                    }
+                ]
+}

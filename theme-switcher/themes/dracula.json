@@ -1,0 +1,50 @@
+{
+  "name": "dracula",
+  "colors": {
+    "base": "#282a36",
+    "crust": "#21222c",
+    "text": "#f8f8f2",
+    "subtext0": "#bfbfbf",
+    "surface0": "#343746",
+    "surface1": "#44475a",
+    "overlay0": "#6272a4",
+    "overlay2": "#7b7f9e",
+    "blue": "#bd93f9",
+    "sapphire": "#8be9fd",
+    "lavender": "#d6acff",
+    "mauve": "#ff79c6",
+    "green": "#50fa7b",
+    "yellow": "#f1fa8c",
+    "peach": "#ffb86c",
+    "red": "#ff5555",
+    "maroon": "#ff6e6e"
+  },
+  "terminal": {
+    "scheme": "Dracula",
+    "opacity": 65,
+    "acrylic": true
+  },
+  "komorebi": {
+    "palette": "Custom",
+    "colours": {
+      "base_00": "#282a36",
+      "base_01": "#21222c",
+      "base_02": "#343746",
+      "base_03": "#6272a4",
+      "base_04": "#bfbfbf",
+      "base_05": "#f8f8f2",
+      "base_06": "#f8f8f2",
+      "base_07": "#f8f8f2",
+      "base_08": "#ff5555",
+      "base_09": "#ffb86c",
+      "base_0a": "#f1fa8c",
+      "base_0b": "#50fa7b",
+      "base_0c": "#8be9fd",
+      "base_0d": "#bd93f9",
+      "base_0e": "#ff79c6",
+      "base_0f": "#ff6e6e"
+    },
+    "accent": "Base0D"
+  },
+  "wallpaper": null
+}

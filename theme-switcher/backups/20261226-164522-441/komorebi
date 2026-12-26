@@ -1,0 +1,97 @@
+{
+    "$schema":  "https://raw.githubusercontent.com/LGUG2Z/komorebi/master/schema.json",
+    "app_specific_configuration_path":  "C:/Users/PC/applications.json",
+    "window_hiding_behaviour":  "Cloak",
+    "cross_monitor_move_behaviour":  "Insert",
+    "floating_layer_behaviour":  "Float",
+    "default_workspace_padding":  2,
+    "default_container_padding":  2,
+    "border":  true,
+    "border_implementation":  "Komorebi",
+    "border_style":  "System",
+    "border_width":  2,
+    "border_offset":  0,
+    "mouse_follows_focus":  true,
+    "transparency":  true,
+    "transparency_alpha":  250,
+    "animation":  {
+                      "enabled":  true,
+                      "duration":  250,
+                      "fps":  60,
+                      "style":  {
+                                    "movement":  "EaseOutExpo",
+                                    "transparency":  "Linear"
+                                }
+                  },
+    "stackbar":  {
+                     "height":  24,
+                     "mode":  "Never",
+                     "label":  "Title",
+                     "tabs":  {
+                                  "width":  200,
+                                  "font_size":  16
+                              }
+                 },
+    "monitors":  [
+                     {
+                         "workspaces":  [
+                                            {
+                                                "name":  "I",
+                                                "layout":  "BSP"
+                                            },
+                                            {
+                                                "name":  "II",
+                                                "layout":  "VerticalStack"
+                                            },
+                                            {
+                                                "name":  "III",
+                                                "layout":  "HorizontalStack"
+                                            },
+                                            {
+                                                "name":  "IV",
+                                                "layout":  "UltrawideVerticalStack"
+                                            },
+                                            {
+                                                "name":  "V",
+                                                "layout":  "Rows"
+                                            },
+                                            {
+                                                "name":  "VI",
+                                                "layout":  "Grid"
+                                            },
+                                            {
+                                                "name":  "VII",
+                                                "layout":  "RightMainVerticalStack"
+                                            },
+                                            {
+                                                "name":  "VIII",
+                                                "layout":  "BSP"
+                                            }
+                                        ]
+                     }
+                 ],
+    "float_override_placement":  "CenterAndResize",
+    "floating_window_aspect_ratio":  "Widescreen",
+    "theme":  {
+                  "palette":  "Custom",
+                  "colours":  {
+                                  "base_00":  "#282a36",
+                                  "base_01":  "#21222c",
+                                  "base_02":  "#343746",
+                                  "base_03":  "#6272a4",
+                                  "base_04":  "#bfbfbf",
+                                  "base_05":  "#f8f8f2",
+                                  "base_06":  "#f8f8f2",
+                                  "base_07":  "#f8f8f2",
+                                  "base_08":  "#ff5555",
+                                  "base_09":  "#ffb86c",
+                                  "base_0a":  "#f1fa8c",
+                                  "base_0b":  "#50fa7b",
+                                  "base_0c":  "#8be9fd",
+                                  "base_0d":  "#bd93f9",
+                                  "base_0e":  "#ff79c6",
+                                  "base_0f":  "#ff6e6e"
+                              },
+                  "accent":  "Base0D"
+              }
+}

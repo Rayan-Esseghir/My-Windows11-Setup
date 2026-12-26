@@ -1,0 +1,112 @@
+* {
+    font-size: 9px;
+    color: {{text}};
+    font-weight: 500;
+    font-family: "JetBrainsMono NFP";
+    margin: 0;
+    padding: 0;
+}
+
+.yasb-bar {
+    padding: 0 4px;
+    margin: 0;
+    background-color: rgba({{base_rgb}}, 0.85);
+    border-radius: 5px;
+}
+
+.widget {
+    padding: 0 6px;
+    margin: 2px 1px;
+    background-color: rgba({{surface0_rgb}}, 0.65);
+    border-radius: 4px;
+}
+
+.widget .label { padding: 1px 1px; }
+.widget .label.alt { padding: 1px 4px; }
+.clock-widget .label { padding-left: 4px; }
+
+.icon { font-size: 12px; }
+.volume-widget .icon { color: {{blue}}; margin-right: 2px; }
+.brightness-widget .icon { color: {{yellow}}; }
+.bluetooth-widget .icon { color: {{sapphire}}; font-family: 'Segoe Fluent Icons'; font-size: 11px; }
+.battery-widget .icon { color: {{green}}; margin-right: 3px; }
+.battery-widget .label { color: {{text}}; }
+.battery-widget .icon.status-charging { color: {{blue}}; }
+.battery-widget .icon.status-full,
+.battery-widget .icon.status-high { color: {{green}}; }
+.battery-widget .icon.status-medium { color: {{yellow}}; }
+.battery-widget .icon.status-low { color: {{peach}}; }
+.battery-widget .icon.status-critical { color: {{red}}; }
+.clock-widget .icon { color: {{mauve}}; font-size: 12px; }
+.wallpapers-widget .icon { color: {{lavender}}; font-size: 14px; }
+
+.memory-widget .icon { color: {{mauve}}; font-size: 12px; margin-right: 3px; }
+.memory-widget .label.status-high,
+.memory-widget .icon.status-high { color: {{peach}}; }
+.memory-widget .label.status-critical,
+.memory-widget .icon.status-critical { color: {{red}}; }
+
+.komorebi-active-layout { padding: 0 6px; }
+.komorebi-workspaces { padding: 0 4px; }
+.komorebi-workspaces .offline-status { color: {{text}}; font-size: 10px; font-weight: 600; }
+.komorebi-workspaces .ws-btn {
+    border: none;
+    background-color: {{overlay0}};
+    margin: 0 2px;
+    height: 7px;
+    width: 7px;
+    border-radius: 3px;
+}
+.komorebi-workspaces .ws-btn:hover { background-color: {{text}}; }
+.komorebi-workspaces .ws-btn.populated { background-color: {{lavender}}; }
+.komorebi-workspaces .ws-btn.active { background-color: {{blue}}; width: 20px; }
+
+.uptime { font-size: 12px; margin-bottom: 8px; color: {{subtext0}}; font-weight: 600; }
+.power-menu-widget .label { color: {{maroon}}; font-size: 12px; }
+.power-menu-popup .button {
+    padding: 0; width: 150px; height: 220px; border-radius: 4px;
+    background-color: rgba({{surface0_rgb}}, 0.8); color: {{text}}; border: 2px solid rgba(255, 255, 255, 0);
+}
+.power-menu-popup .button.hover { background-color: {{surface1}}; border: 2px solid {{surface1}}; }
+.power-menu-popup .button .label { margin-bottom: 6px; font-size: 14px; font-weight: 600; color: {{subtext0}}; }
+.power-menu-popup .button .icon { font-size: 56px; padding-top: 48px; color: {{overlay0}}; }
+.power-menu-popup .button.cancel { height: 20px !important; width: 100%; padding: 8px 0; }
+.power-menu-popup .button.cancel .icon { font-size: 20px !important; padding-top: 0px !important; color: rgba({{red_rgb}}, 0.6); }
+.power-menu-popup .button.cancel .label { margin-bottom: 0px !important; color: rgba({{red_rgb}}, 0.95); }
+
+.weather-card { background-color: rgba({{crust_rgb}}, 0.65); }
+.weather-card-today { border: 1px solid {{surface0}}; border-radius: 6px; background-color: rgba({{crust_rgb}}, 0.3); }
+.weather-card-today .label { font-size: 11px; }
+.weather-card-today .label.location { font-size: 22px; font-weight: 700; }
+.weather-card-today .label.alert {
+    font-size: 11px; font-weight: 700;
+    background-color: rgba({{yellow_rgb}}, 0.06);
+    border: 1px solid rgba({{yellow_rgb}}, 0.14);
+    color: rgba({{alert_text_rgb}}, 0.88);
+    border-radius: 4px; padding: 4px 0;
+}
+.weather-card-day { border: 1px solid {{surface1}}; border-radius: 6px; background-color: rgba({{crust_rgb}}, 0.25); }
+.weather-card-day.active, .weather-card-day:hover { background-color: rgba({{hover_rgb}}, 0.65); border: 1px solid rgba({{hover_border_rgb}}, 1); }
+.weather-card-day .label { font-size: 11px; }
+.weather-card .hourly-container { border: 1px solid {{surface0}}; background-color: rgba({{crust_rgb}}, 0.25); border-radius: 6px; min-height: 150px; }
+.weather-card .hourly-data { background-color: rgba({{blue_rgb}}, 0.15); font-size: 11px; font-weight: bold; }
+
+.calendar, .clock-popup.calendar {
+    min-width: 440px; background-color: {{base}}; border: 1px solid {{surface0}}; border-radius: 10px;
+}
+.calendar .calendar-table, .calendar .calendar-table::item,
+.clock-popup.calendar .calendar-table, .clock-popup.calendar .calendar-table::item {
+    background-color: {{base}}; color: {{subtext0}}; font-size: 10px; border: none; outline: none;
+}
+.calendar .calendar-table::item:selected,
+.clock-popup.calendar .calendar-table::item:selected {
+    color: {{surface0}}; font-weight: bold; background-color: {{overlay2}}; border: none; border-radius: 8px;
+}
+.calendar .day-label, .clock-popup.calendar .day-label { margin-top: 16px; }
+.calendar .day-label, .calendar .month-label, .calendar .year-label, .calendar .date-label,
+.clock-popup.calendar .day-label, .clock-popup.calendar .month-label, .clock-popup.calendar .year-label, .clock-popup.calendar .date-label {
+    font-size: 11px; font-weight: 700; color: {{text}}; min-width: 170px; max-width: 170px;
+}
+.calendar .month-label, .calendar .year-label,
+.clock-popup.calendar .month-label, .clock-popup.calendar .year-label { font-weight: normal; }
+.calendar .date-label, .clock-popup.calendar .date-label { font-size: 72px; font-weight: 900; color: {{text}}; margin-top: -16px; }

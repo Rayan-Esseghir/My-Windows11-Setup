@@ -1,0 +1,128 @@
+{
+    "$schema":  "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+    "version":  3,
+    "final_space":  true,
+    "palette":  {
+                    "base":  "#eff1f5",
+                    "crust":  "#dce0e8",
+                    "text":  "#4c4f69",
+                    "subtext0":  "#6c6f85",
+                    "surface0":  "#ccd0da",
+                    "surface1":  "#bcc0cc",
+                    "overlay0":  "#9ca0b0",
+                    "overlay2":  "#7c7f93",
+                    "blue":  "#1e66f5",
+                    "sapphire":  "#209fb5",
+                    "lavender":  "#7287fd",
+                    "mauve":  "#8839ef",
+                    "pink":  "#8839ef",
+                    "green":  "#40a02b",
+                    "yellow":  "#df8e1d",
+                    "peach":  "#fe640b",
+                    "red":  "#d20f39",
+                    "maroon":  "#e64553"
+                },
+    "blocks":  [
+                   {
+                       "type":  "prompt",
+                       "alignment":  "left",
+                       "newline":  true,
+                       "segments":  [
+                                        {
+                                            "type":  "text",
+                                            "style":  "plain",
+                                            "foreground":  "p:lavender",
+                                            "template":  "╭─"
+                                        },
+                                        {
+                                            "type":  "os",
+                                            "style":  "powerline",
+                                            "leading_powerline_symbol":  "",
+                                            "powerline_symbol":  "",
+                                            "foreground":  "p:crust",
+                                            "background":  "p:lavender",
+                                            "template":  " {{ .Icon }} "
+                                        },
+                                        {
+                                            "type":  "path",
+                                            "style":  "powerline",
+                                            "powerline_symbol":  "",
+                                            "foreground":  "p:crust",
+                                            "background":  "p:sapphire",
+                                            "properties":  {
+                                                               "style":  "folder",
+                                                               "home_icon":  " ~"
+                                                           },
+                                            "template":  " {{ .Path }} "
+                                        },
+                                        {
+                                            "type":  "git",
+                                            "style":  "powerline",
+                                            "powerline_symbol":  "",
+                                            "foreground":  "p:crust",
+                                            "background":  "p:green",
+                                            "properties":  {
+                                                               "fetch_status":  true
+                                                           },
+                                            "template":  " {{ .HEAD }}{{ if .BranchStatus }} {{ .BranchStatus }}{{ end }} "
+                                        },
+                                        {
+                                            "type":  "executiontime",
+                                            "style":  "powerline",
+                                            "powerline_symbol":  "",
+                                            "foreground":  "p:crust",
+                                            "background":  "p:peach",
+                                            "properties":  {
+                                                               "threshold":  0,
+                                                               "style":  "austin",
+                                                               "always_enabled":  true
+                                                           },
+                                            "template":  "  {{ .FormattedMs }} "
+                                        }
+                                    ]
+                   },
+                   {
+                       "type":  "prompt",
+                       "alignment":  "right",
+                       "segments":  [
+                                        {
+                                            "type":  "time",
+                                            "style":  "diamond",
+                                            "leading_diamond":  "",
+                                            "trailing_diamond":  "",
+                                            "foreground":  "p:crust",
+                                            "background":  "p:pink",
+                                            "properties":  {
+                                                               "time_format":  "15:04:05"
+                                                           },
+                                            "template":  "  {{ .CurrentDate | date .Format }} "
+                                        }
+                                    ]
+                   },
+                   {
+                       "type":  "prompt",
+                       "alignment":  "left",
+                       "newline":  true,
+                       "segments":  [
+                                        {
+                                            "type":  "text",
+                                            "style":  "plain",
+                                            "foreground":  "p:lavender",
+                                            "template":  "╰─"
+                                        },
+                                        {
+                                            "type":  "status",
+                                            "style":  "plain",
+                                            "foreground":  "p:mauve",
+                                            "foreground_templates":  [
+                                                                         "{{ if gt .Code 0 }}p:red{{ end }}"
+                                                                     ],
+                                            "properties":  {
+                                                               "always_enabled":  true
+                                                           },
+                                            "template":  "❯ "
+                                        }
+                                    ]
+                   }
+               ]
+}

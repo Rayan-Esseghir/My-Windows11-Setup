@@ -1,0 +1,36 @@
+{
+  "name": "cyberpunk",
+  "colors": {
+    "base": "#120d26",
+    "crust": "#0b0718",
+    "text": "#e9e3ff",
+    "subtext0": "#b8a9e6",
+    "surface0": "#20183d",
+    "surface1": "#33265c",
+    "overlay0": "#5a458c",
+    "overlay2": "#8a73bd",
+    "blue": "#00d9ff",
+    "sapphire": "#00f5d4",
+    "lavender": "#c77dff",
+    "mauve": "#ff2e97",
+    "green": "#39ff14",
+    "yellow": "#ffe600",
+    "peach": "#ff8811",
+    "red": "#ff2a6d",
+    "maroon": "#ff5588",
+    "pink": "#ff70c8"
+  },
+  "terminal": { "scheme": "Cyberpunk", "opacity": 62, "acrylic": true },
+  "yasb": { "style": "neon" },
+  "komorebi": {
+    "palette": "Custom",
+    "colours": {
+      "base_00": "#120d26", "base_01": "#0b0718", "base_02": "#20183d", "base_03": "#5a458c",
+      "base_04": "#b8a9e6", "base_05": "#e9e3ff", "base_06": "#e9e3ff", "base_07": "#e9e3ff",
+      "base_08": "#ff2a6d", "base_09": "#ff8811", "base_0a": "#ffe600", "base_0b": "#39ff14",
+      "base_0c": "#00f5d4", "base_0d": "#00d9ff", "base_0e": "#ff2e97", "base_0f": "#ff5588"
+    },
+    "accent": "Base0E"
+  },
+  "wallpaper": null
+}
