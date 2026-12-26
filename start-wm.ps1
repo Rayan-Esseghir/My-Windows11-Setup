@@ -15,7 +15,22 @@ function WaitUp($n, $sec) {
     }
     return (Up $n)
 }
+# Find yasbc for any YASB version or install method (MSI, Scoop, WinGet, Chocolatey)
+function Find-Yasbc {
+    $msi = Join-Path $env:ProgramFiles "YASB\yasbc.exe"
+    if (Test-Path $msi) { return $msi }
+    $cmd = Get-Command yasbc -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { return $cmd.Source }
+    $scoop = Join-Path $env:USERPROFILE "scoop\shims\yasbc.exe"
+    if (Test-Path $scoop) { return $scoop }
+    return $null
+}
+function Start-Yasb {
+    if ($yasbc) { Start-Process $yasbc -ArgumentList "start" -WindowStyle Hidden }
+}
 Set-Content $log "start-wm begin"
+$yasbc = Find-Yasbc
+if ($yasbc) { Log "using $yasbc" } else { Log "FAILED: yasbc not found, is YASB installed?" }
 
 # 0. Wait only for Explorer (no fixed delays)
 $end = (Get-Date).AddSeconds(30)
@@ -40,12 +55,12 @@ while ((Get-Date) -lt $end) {
     if ($LASTEXITCODE -eq 0) { Log "komorebi answers"; break }
     Start-Sleep -Milliseconds 150
 }
-if (-not (Up yasb)) { Start-Process yasbc -ArgumentList "start" -WindowStyle Hidden }
+if (-not (Up yasb)) { Start-Yasb }
 
 # 3. Check everything, retry YASB once
-if (-not (WaitUp yasb 10)) {
+if ($yasbc -and -not (WaitUp yasb 10)) {
     Log "yasb missing, retrying"
-    Start-Process yasbc -ArgumentList "start" -WindowStyle Hidden
+    Start-Yasb
 }
 foreach ($n in "komorebi", "whkd", "masir", "yasb") {
     if (WaitUp $n 10) { Log "$n up" } else { Log "FAILED: $n" }
