@@ -125,7 +125,7 @@ Item {
         showArtist: true
         showProgressRing: true
         showProgress: false
-        maxLabelWidth: 102
+        maxLabelWidth: 200
         iconSize: 18
         textColor: theme.colors.accent
     }

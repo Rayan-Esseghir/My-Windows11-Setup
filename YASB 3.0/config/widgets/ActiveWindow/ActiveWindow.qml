@@ -16,8 +16,8 @@ Item {
 
     readonly property bool shown: tracker.hasWindow
     readonly property string shortTitle: {
-        const characters = Array.from(tracker.text)
-        return characters.length > 32 ? characters.slice(0, 32).join("") + "..." : tracker.text
+        const characters = Array.from(tracker.text.replace(/\s+[-\u2013\u2014|]\s+[^-\u2013\u2014|]+$/, ""))
+        return characters.length > 24 ? characters.slice(0, 24).join("") + "\u2026" : characters.join("")
     }
 
     implicitWidth: shown ? row.implicitWidth : 0

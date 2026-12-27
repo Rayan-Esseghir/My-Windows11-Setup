@@ -10,7 +10,7 @@ AudioVisualizer {
         sensitivity: 50
         autoGain: true
         framerate: 30
-        freqMin: 500
+        freqMin: 60
         freqMax: 12000
         hideIdle: true
         hideIdleAfter: 2000
@@ -18,7 +18,7 @@ AudioVisualizer {
         monoChannel: "average"
         reverse: false
         mirror: true
-        barCount: 5
+        barCount: 9
         barWidth: 2
         barGap: 2
         waveWidth: 80

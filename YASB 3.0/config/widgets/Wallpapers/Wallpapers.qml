@@ -66,7 +66,7 @@ Item {
     readonly property Theme theme: bar.theme
     readonly property Settings settings: Settings {
         theme: wallpapers.theme
-        folders: ColorSchemes.wallpaperFolders
+        folders: ["C:\\Users\\PC\\Pictures\\Wallpapers"]
         transition: "circle_top"
         iconSize: 18
         hotkey: ColorSchemes.savedShortcuts.gallery
