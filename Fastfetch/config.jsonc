@@ -4,19 +4,19 @@
     "type": "file",
     "source": "C:/Users/PC/.config/fastfetch/planet-small.txt",
     "color": {
-      "1": "#CDD6F4",
-      "2": "#F2CDCD",
-      "3": "#F5C2E7",
-      "4": "#F5E0DC",
-      "5": "#F9E2AF",
-      "6": "#A6E3A1",
-      "7": "#94E2D5",
-      "8": "#89DCEB",
-      "9": "#74C7EC"
+      "1": "#89B4FA",
+      "2": "#74C7EC",
+      "3": "#89DCEB",
+      "4": "#94E2D5",
+      "5": "#B4BEFE",
+      "6": "#CBA6F7",
+      "7": "#CDD6F4",
+      "8": "#BAC2DE",
+      "9": "#6C7086"
     },
     "padding": {
-      "top": 2,
-      "right": 3
+      "top": 5,
+      "right": 4
     }
   },
   "display": {
@@ -31,48 +31,48 @@
     {
       "type": "host",
       "key": "󰌢  PC",
-      "keyColor": "green"
+      "keyColor": "cyan"
     },
     {
       "type": "board",
       "key": "│ ├󰚗 ",
-      "keyColor": "green"
+      "keyColor": "cyan"
     },
     {
       "type": "cpu",
       "key": "│ ├󰻠 ",
-      "keyColor": "green",
+      "keyColor": "cyan",
       "format": "{name} @ {freq-max}"
     },
     {
       "type": "gpu",
       "key": "│ ├󰍹 ",
-      "keyColor": "green"
+      "keyColor": "cyan"
     },
     {
       "type": "memory",
       "key": "│ ├󰑭 ",
-      "keyColor": "green"
+      "keyColor": "cyan"
     },
     {
       "type": "swap",
       "key": "│ ├󰓡 ",
-      "keyColor": "green"
+      "keyColor": "cyan"
     },
     {
       "type": "disk",
       "key": "│ ├󰋊 ",
-      "keyColor": "green"
+      "keyColor": "cyan"
     },
     {
       "type": "display",
       "key": "│ ├󰍺 ",
-      "keyColor": "green"
+      "keyColor": "cyan"
     },
     {
       "type": "battery",
       "key": "└ └󰁹 ",
-      "keyColor": "green"
+      "keyColor": "cyan"
     },
     {
       "type": "custom",
@@ -86,37 +86,26 @@
     {
       "type": "os",
       "key": "󰄛  OS",
-      "keyColor": "yellow"
+      "keyColor": "blue"
     },
     {
       "type": "kernel",
       "key": "│ ├ ",
-      "keyColor": "yellow"
+      "keyColor": "blue"
     },
     {
       "type": "bios",
       "key": "│ ├󰖡 ",
-      "keyColor": "yellow"
+      "keyColor": "blue"
     },
     {
       "type": "packages",
       "key": "│ ├󰏗 ",
-      "keyColor": "yellow"
-    },
-    {
-      "type": "shell",
-      "key": "└ └󰞷 ",
-      "keyColor": "yellow"
-    },
-    "break",
-    {
-      "type": "de",
-      "key": "󰧨  DE",
       "keyColor": "blue"
     },
     {
-      "type": "lm",
-      "key": "│ ├󰍁 ",
+      "type": "shell",
+      "key": "│ ├󰞷 ",
       "keyColor": "blue"
     },
     {
@@ -124,11 +113,6 @@
       "key": "│ ├󱂬 ",
       "keyColor": "blue",
       "format": "{?plugin-name}{plugin-name} (DWM){?}{/plugin-name}{pretty-name}{/}"
-    },
-    {
-      "type": "wmtheme",
-      "key": "│ ├󰉦 ",
-      "keyColor": "blue"
     },
     {
       "type": "terminal",
