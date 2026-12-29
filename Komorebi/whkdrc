@@ -8,9 +8,9 @@ alt + shift + o         : komorebic reload-configuration
 alt + i                 : komorebic toggle-shortcuts
 
 # App shortcuts - these require shell to be pwsh / powershell
-# The apps will be focused if open, or launched if not open
-# alt + f                 : if ($wshell.AppActivate('Firefox') -eq $False) { start firefox }
-# alt + b                 : if ($wshell.AppActivate('Chrome') -eq $False) { start chrome }
+# App shortcuts - focus if open, or launch if not open
+alt + shift + h         : if (-not (New-Object -ComObject WScript.Shell).AppActivate('Helium')) { Start-Process "$env:LOCALAPPDATA\imput\Helium\Application\chrome.exe" }
+# alt + shift + z       : if (-not (New-Object -ComObject WScript.Shell).AppActivate('Zen Browser')) { Start-Process "$env:ProgramFiles\Zen Browser\zen.exe" }
 
 alt + shift + q          : komorebic close
 alt + shift + m          : komorebic minimize
@@ -58,6 +58,10 @@ alt + m                 : komorebic toggle-maximize
 
 # Launch a terminal
 alt + return            : Start-Process wt
+alt + shift + y         : Start-Process wt -ArgumentList 'yazi'
+alt + shift + b         : Start-Process wt -ArgumentList 'btop'
+alt + shift + k         : Start-Process wt -ArgumentList "powershell -ExecutionPolicy Bypass -File `"$env:USERPROFILE\Scripts\clock.ps1`""
+alt + shift + c         : Start-Process wt -ArgumentList 'cava'
 # Workspaces
 alt + 1                 : komorebic focus-workspace 0
 alt + 2                 : komorebic focus-workspace 1

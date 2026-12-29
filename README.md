@@ -303,6 +303,35 @@ komorebic replace-configuration "$env:USERPROFILE\komorebi.json"
 
 **Floating layer:** `komorebi.json` has `"floating_layer_behaviour": "Float"`, so new windows open floating whenever the current workspace is on the floating layer. Press `Alt + Shift + ;` to switch a workspace between tiling and floating.
 
+#### Updating and comparing community app rules
+
+`komorebic fetch-app-specific-configuration` (alias: `komorebic fetch-asc`) downloads the latest `applications.json` and overwrites your existing file right away. Back it up first if you want to see what changed before applying it:
+
+```powershell
+# 1. Back up your current community rules
+Copy-Item "$env:USERPROFILE\applications.json" "$env:USERPROFILE\applications.old.json"
+
+# 2. Download the latest community rules
+komorebic fetch-app-specific-configuration
+
+# 3. Compare old vs. new (pick one)
+code --diff "$env:USERPROFILE\applications.old.json" "$env:USERPROFILE\applications.json"
+git diff --no-index "$env:USERPROFILE\applications.old.json" "$env:USERPROFILE\applications.json"
+```
+
+Changes to `applications.json` are **not** hot-reloaded, so press `Alt + Shift + O` (or run `komorebic reload-configuration`) to apply them. If an app still acts up, restart Komorebi with `komorebic stop --whkd; komorebic start --whkd`. Once everything looks right, delete the backup:
+
+```powershell
+Remove-Item "$env:USERPROFILE\applications.old.json"
+```
+
+**Custom rules vs. community rules:**
+
+- Never edit `applications.json` directly—the next `fetch-asc` overwrites it.
+- Keep your own overrides and rules for unlisted apps in `komorebi.json`. Fetching community rules never touches `komorebi.json`, and your rules take priority (for example, a `manage_rules` entry overrides a community `floating` rule).
+- Available v2 rule categories in `applications.json`: `ignore`, `manage`, `floating`, `transparency_ignore`, `tray_and_multi_window`, `layered`, `object_name_change`, and `slow_application`.
+- Once community rules add support for an app you manually configured (such as Claude's `layered` rule), you can remove your manual entry from `komorebi.json` and reload.
+
 ### Step 7: YASB (status bar)
 
 > [!NOTE]
@@ -566,6 +595,11 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 | `Alt + Enter` | Open Windows Terminal |
 | `Alt + Space` | Flow Launcher |
 | `Alt + W` | YASB wallpaper gallery |
+| `Alt + Shift + Y` | Open Yazi (file manager) |
+| `Alt + Shift + B` | Open btop (system monitor) |
+| `Alt + Shift + K` | Open terminal clock (`clock.ps1`) |
+| `Alt + Shift + C` | Open Cava (audio visualizer) |
+| `Alt + Shift + H` | Focus or launch Helium Browser |
 | `Alt + ←↓↑→` | Focus window |
 | `Alt + Shift + ←↓↑→` | Move window |
 | `Alt + Shift + [` / `]` | Cycle focus previous / next |
@@ -589,6 +623,11 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 | `Alt + Shift + O` | Reload Komorebi config |
 
 **Workspaces:** 8 workspaces (I to VIII) with different default layouts: BSP, vertical stack, horizontal stack, ultrawide stack, rows, grid, right-main stack and BSP.
+
+> **Notes:**
+> - A commented-out binding for Zen Browser (`Alt + Shift + Z`) is ready in `Komorebi/whkdrc` if you want to enable it later.
+> - Depending on whether you installed Helium or Zen for your user or system-wide, verify the executable path in `whkdrc` (`C:\Program Files\...` vs. `%LOCALAPPDATA%\...`).
+> - If `Alt + Shift + B` doesn't open `btop` right after updating your user `PATH`, restart `whkd` (or sign out and back in) so it picks up the new `PATH`.
 
 ---
 
@@ -1302,7 +1341,7 @@ git push
 | Weather widget is empty | Add your own API key in YASB `config.yaml` |
 | Wallpaper gallery is empty | Set `image_path` to a folder that exists |
 | Focus doesn't follow the mouse | Masir isn't running. Start it with `masir` |
-| Some apps get tiled badly | Run `komorebic fetch-asc` and check that `app_specific_configuration_path` points to your `applications.json` |
+| Some apps get tiled badly | Back up, update, and compare `applications.json` (see [Updating and comparing community app rules](#updating-and-comparing-community-app-rules)), then check that `app_specific_configuration_path` in `komorebi.json` points to your file. Add custom overrides in `komorebi.json`, never in `applications.json` |
 | Fastfetch logo is missing | Fix the `C:/Users/PC/...` path in `Fastfetch/config.jsonc` and in the profile |
 | Script doesn't run at startup | Open `%LOCALAPPDATA%\start-wm.log` (a `FAILED:` line names the problem), check the path in Task Scheduler, and run `start-wm.ps1` by hand once |
 | kotofetch build fails with `linker 'link.exe' not found` | Switch Rust to the GNU toolchain: `rustup default stable-x86_64-pc-windows-gnu`, then run `cargo install --path .` again. See [Step 13](#step-13-kotofetch-optional) |

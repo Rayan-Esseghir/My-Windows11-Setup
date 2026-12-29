@@ -86,26 +86,7 @@
     },
     {
       "kind": "Exe",
-      "id": "claude.exe",
-      "matching_strategy": "Equals"
-    },
-    {
-      "kind": "Exe",
       "id": "yasb_addons.exe",
-      "matching_strategy": "Equals"
-    }
-  ],
-  "slow_application_identifiers": [
-    {
-      "kind": "Exe",
-      "id": "rustyfiles.exe",
-      "matching_strategy": "Equals"
-    }
-  ],
-  "object_name_change_applications": [
-    {
-      "kind": "Exe",
-      "id": "rustyfiles.exe",
       "matching_strategy": "Equals"
     }
   ]
