@@ -37,25 +37,25 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 
 ### YASB 3.0 popups
 
+<details>
+<summary><b>Show the 10 popups</b></summary>
+<br>
+
 <div align="center">
-<img src="images/yasb-power-menu.png" width="32%" alt="Power menu"/>
-<img src="images/yasb-weather.png" width="32%" alt="Weather"/>
-<img src="images/yasb-calendar.png" width="32%" alt="Calendar"/>
-<br><sub>Power menu &nbsp;·&nbsp; Weather &nbsp;·&nbsp; Calendar</sub>
-<br><br>
-<img src="images/yasb-control-center.png" width="32%" alt="Control center"/>
-<img src="images/yasb-sound-player.png" width="32%" alt="Media player"/>
-<img src="images/yasb-battery.png" width="32%" alt="Battery"/>
-<br><sub>Control center &nbsp;·&nbsp; Media player &nbsp;·&nbsp; Battery</sub>
-<br><br>
-<img src="images/yasb-monitor.png" width="32%" alt="Hardware monitor"/>
-<img src="images/yasb-cpu.png" width="32%" alt="CPU"/>
-<img src="images/yasb-memory.png" width="32%" alt="Memory"/>
-<br><sub>Hardware monitor &nbsp;·&nbsp; CPU &nbsp;·&nbsp; Memory</sub>
-<br><br>
-<img src="images/yasb-notes-tasks.png" width="32%" alt="Notes and tasks"/>
-<br><sub>Notes &amp; tasks</sub>
+<img src="images/yasb-power-menu.png" height="240" alt="Power menu" title="Power menu"/>
+<img src="images/yasb-weather.png" height="240" alt="Weather" title="Weather"/>
+<img src="images/yasb-calendar.png" height="240" alt="Calendar" title="Calendar"/>
+<img src="images/yasb-control-center.png" height="240" alt="Control center" title="Control center"/>
+<img src="images/yasb-sound-player.png" height="240" alt="Media player" title="Media player"/>
+<img src="images/yasb-battery.png" height="240" alt="Battery" title="Battery"/>
+<img src="images/yasb-monitor.png" height="240" alt="Hardware monitor" title="Hardware monitor"/>
+<img src="images/yasb-cpu.png" height="240" alt="CPU" title="CPU"/>
+<img src="images/yasb-memory.png" height="240" alt="Memory" title="Memory"/>
+<img src="images/yasb-notes-tasks.png" height="240" alt="Notes and tasks" title="Notes and tasks"/>
+<br><sub>Power menu &nbsp;·&nbsp; Weather &nbsp;·&nbsp; Calendar &nbsp;·&nbsp; Control center &nbsp;·&nbsp; Media player &nbsp;·&nbsp; Battery &nbsp;·&nbsp; Hardware monitor &nbsp;·&nbsp; CPU &nbsp;·&nbsp; Memory &nbsp;·&nbsp; Notes and tasks</sub>
 </div>
+
+</details>
 
 ### Wallpapers, launcher and terminal
 
