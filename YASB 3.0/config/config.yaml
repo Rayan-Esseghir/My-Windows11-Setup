@@ -9,7 +9,7 @@ bars:
     edge: top
     align: center
     length: "100%"
-    thickness: 32
+    thickness: 38
     margin:
       top: 0
       left: 0
@@ -17,7 +17,7 @@ bars:
       right: 0
     reserve_space: true
     always_on_top: false
-    hide_on_fullscreen: true
+    hide_on_fullscreen: false
     auto_hide: never
     backdrop: false
     animation:
@@ -26,20 +26,19 @@ bars:
     widgets:
       left:
         - ControlCenter
-        - Notes
-        - Todo
+        - NotesAndTasks
         - Wallpapers
         - KomorebiLayout
         - KomorebiWorkspaces
         - ActiveWindow
       center:
-        - Weather
-        - Clock
+        - Day
       right:
         - AudioVisualizer
         - Media
         - Volume
         - Systray
         - HardwareMonitor
+        - Notifications
         - Battery
         - PowerMenu

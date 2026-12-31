@@ -1,21 +1,39 @@
 .pragma library
 
-function textDefaults(vertical) {
+// Saved profiles, label overrides and pill links use the original preference keys.
+const felidWidgets = new Set([
+    "FelidActiveWindow", "FelidAudioVisualizer", "FelidClock", "FelidDay", "FelidControlCenter",
+    "FelidHardwareMonitor", "FelidKomorebiLayout", "FelidKomorebiWorkspaces", "FelidMedia",
+    "FelidNotifications", "FelidPowerMenu", "FelidQuickLaunch", "FelidSystray", "FelidSystemUpdates",
+    "FelidVolume", "FelidWallpapers", "FelidWeather"
+])
+
+function preferenceKey(id) {
+    if (id === "NotesAndTasks" || id === "FelidNotesAndTasks" || id === "FelidNotes")
+        return "Notes"
+    if (id === "FelidTodo")
+        return "Todo"
+    if (id === "FelidClipboardHistory")
+        return "local.clipboardhistory"
+    return felidWidgets.has(id) ? id.slice(5) : id
+}
+
+function textDefaults() {
     return {
-        ActiveWindow: !vertical, Bluetooth: false, Clock: true, Drives: !vertical,
-        KomorebiLayout: !vertical, Media: !vertical, Notes: false, Notifications: true,
-        SystemUpdates: false, Todo: false, Volume: !vertical, Weather: true
+        ActiveWindow: true, Clock: true,
+        KomorebiLayout: true, Media: true, Notes: false, Notifications: true,
+        SystemUpdates: false, Volume: true, Weather: true
     }
 }
 
-function textKey(name, vertical) {
-    return (vertical ? "vertical:" : "horizontal:") + name
+function textKey(name) {
+    return "horizontal:" + name
 }
 
-function widgetText(vertical, overrides) {
-    const labels = textDefaults(vertical)
+function widgetText(overrides) {
+    const labels = textDefaults()
     for (const name of Object.keys(labels)) {
-        const value = overrides[textKey(name, vertical)]
+        const value = overrides[textKey(name)]
         if (typeof value === "boolean")
             labels[name] = value
     }
@@ -23,8 +41,8 @@ function widgetText(vertical, overrides) {
 }
 
 // Store only exceptions to the original pairs, independent of order and position.
-const tools = ["Notes", "Todo", "local.clipboardhistory", "Wallpapers"]
-const defaultPairs = ["Clock|Weather", "KomorebiLayout|KomorebiWorkspaces", "AudioVisualizer|Media", "Media|Volume"]
+const tools = ["Notes", "local.clipboardhistory", "Wallpapers"]
+const defaultPairs = ["KomorebiLayout|KomorebiWorkspaces", "AudioVisualizer|Media", "Media|Volume"]
 
 function linkKey(a, b) {
     return a < b ? a + "|" + b : b + "|" + a
@@ -101,17 +119,9 @@ function withSystemOptions(text, current, screens, updates) {
 
 var disabledMarker = "# yasb-disabled: "
 var widgetLine = /^( {8})(# yasb-disabled: )?(-[ \t]+(["']?)([A-Za-z0-9_.-]+)\4(?:[ \t]+#[^\r]*)?[ \t]*)(\r?)$/
-var slotLine = /^( {6}(["']?)(left|center|right|top|bottom)\2:)([ \t]+\[\])?([ \t]*(?:#[^\r]*)?)(\r?)$/
-
-function slotNames(vertical) {
-    return vertical ? ["top", "center", "bottom"] : ["left", "center", "right"]
-}
-
-function marginKeys(edge) {
-    const vertical = edge === "left" || edge === "right"
-    const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" }
-    return [edge, opposite[edge], vertical ? "top" : "left", vertical ? "bottom" : "right"]
-}
+var slotLine = /^( {6}(["']?)(left|center|right)\2:)([ \t]+\[\])?([ \t]*(?:#[^\r]*)?)(\r?)$/
+var slotNames = ["left", "center", "right"]
+var marginKeys = ["top", "bottom", "left", "right"]
 
 function marginLine(key) {
     return new RegExp("^( {6}(?:" + key + "|'" + key + "'|\"" + key + "\"):[ \\t]*)(\\d+)([ \\t]*(?:#[^\\r\\n]*)?)(\\r?)$", "m")
@@ -124,7 +134,7 @@ function margins(text, name) {
     if (!block)
         return null
     const values = {}
-    for (const key of ["top", "bottom", "left", "right"]) {
+    for (const key of marginKeys) {
         const line = marginLine(key).exec(block[1])
         if (!line || !Number.isSafeInteger(Number(line[2])))
             return null
@@ -140,9 +150,9 @@ function margins(text, name) {
     return { text, offset, body: block[1], values }
 }
 
-function withMargins(current, edge, values) {
+function withMargins(current, values) {
     let body = current.body
-    marginKeys(edge).forEach((key, index) => {
+    marginKeys.forEach((key, index) => {
         body = body.replace(marginLine(key), (_, prefix, value, suffix, newline) => {
             const comment = key === "bottom" ? suffix.replace(/ # yasb-workarea:\d+$/, "") : suffix
             return prefix + values[index] + comment + newline
@@ -151,48 +161,83 @@ function withMargins(current, edge, values) {
     return current.text.slice(0, current.offset) + body + current.text.slice(current.offset + current.body.length)
 }
 
-var edgeField = /^(    edge:[ \t]*(["']?))(top|bottom|left|right)(?=\2[ \t]*(?:#[^\r\n]*)?\r?$)/m
+var topEdge = /^    edge:[ \t]*(["']?)top\1[ \t]*(?:#[^\r\n]*)?\r?$/m
 
-function withEdge(text, name, oldEdge, edge) {
+function topMargins(edge, values) {
+    const side = edge === "left" || edge === "right"
+    const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" }
+    return [edge, opposite[edge], side ? "top" : "left", side ? "bottom" : "right"].map(key => values?.[key])
+}
+
+// Upgrade only the known Felidbar block. Keep unrelated settings and other bars byte-for-byte.
+function upgradeLayout(text, name) {
     const bar = namedBar(text, name)
-    const widgets = widgetBlock(text, name)
-    if (!bar || !widgets || edgeField.exec(bar.body)?.[3] !== oldEdge)
+    const field = /^(    edge:[ \t]*(["']?))(top|bottom|left|right)(?=\2[ \t]*(?:#[^\r\n]*)?\r?$)/m
+    const edge = bar && field.exec(bar.body)?.[3]
+    if (!edge || (bar.body.match(/^    edge:/gm) ?? []).length !== 1)
         return null
-    const vertical = edge === "left" || edge === "right"
-    if (vertical !== widgets.vertical) {
-        const names = slotNames(vertical)
-        for (const i of [0, 2]) {
-            const line = widgets.groups[i].index
-            widgets.lines[line] = widgets.lines[line].replace(/\w+/, names[i])
+    if (edge !== "top") {
+        const margin = margins(text, name)
+        if (!margin)
+            return null
+        let body = bar.body.replace(field, "$1top")
+        if (edge !== "bottom") {
+            body = body.replace(/^    widgets:[^\r\n]*\r?\n(?:^ {6}[^\r\n]*\r?\n?|^[ \t]*(?:#[^\r\n]*)?\r?\n)*/m,
+                block => block.replace(/^( {6}(["']?))(top|bottom)(?=\2:)/gm,
+                    (_, prefix, quote, slot) => prefix + (slot === "top" ? "left" : "right")))
         }
+        text = text.slice(0, bar.offset) + body + text.slice(bar.offset + bar.body.length)
+        text = withMargins(margins(text, name), topMargins(edge, margin.values))
     }
-    const offset = widgets.offset - bar.offset
-    const body = bar.body.slice(0, offset) + widgets.lines.join("\n") + bar.body.slice(offset + widgets.body.length)
-    return text.slice(0, bar.offset) + body.replace(edgeField, "$1" + edge) + text.slice(bar.offset + bar.body.length)
+    const block = widgetBlock(text, name)
+    if (!block)
+        return null
+    const groups = block.groups.map(group => group.entries.slice())
+    const entries = [].concat(...groups)
+    if (new Set(entries.map(entry => entry.name)).size !== entries.length)
+        return null
+    let combined = false
+    for (const [id, first, second] of [["Day", "Clock", "Weather"], ["NotesAndTasks", "Notes", "Todo"]]) {
+        const pair = [first, second].map(key => entries.find(entry => entry.widgetId === key)).filter(Boolean)
+        if (!pair.length)
+            continue
+        if (entries.some(entry => entry.widgetId === id))
+            return null
+        const anchor = pair.find(entry => entry.enabled) ?? pair[0]
+        block.lines[anchor.index] = block.lines[anchor.index].replace(anchor.widgetId, id)
+        for (let i = 0; i < groups.length; ++i)
+            groups[i] = groups[i].filter(entry => entry === anchor || !pair.includes(entry))
+        combined = true
+    }
+    return combined ? withWidgets(text, block, groups, {}) : text
 }
 
 function layoutProfile(text, name) {
     const block = widgetBlock(text, name)
-    const edge = edgeField.exec(namedBar(text, name)?.body ?? "")?.[3]
     const margin = margins(text, name)
     const system = systemOptions(text, name)
-    if (!block || !edge || !margin || !system.screens || !system.updates
-            || block.vertical !== (edge === "left" || edge === "right"))
+    if (!block || !margin || !system.screens || !system.updates)
         return null
     const groups = block.groups.map(group => group.entries.map(entry => ({ name: entry.name, enabled: entry.enabled })))
     const ids = [].concat(...groups).map(entry => entry.name)
     if (new Set(ids).size !== ids.length)
         return null
-    return { edge, margins: margin.values, screens: system.screens.value, updates: system.updates.value, groups }
+    return { edge: "top", margins: margin.values, screens: system.screens.value, updates: system.updates.value, groups }
 }
 
-function mergeLayout(text, name, profile) {
+function externalId(id) {
+    return typeof id === "string" && /^[a-z0-9_-]+\.[a-z0-9_-]+$/i.test(id)
+        && id.toLowerCase() !== "local.clipboardhistory"
+}
+
+function mergeLayout(text, name, profile, installed) {
     const current = layoutProfile(text, name)
-    if (!current || !["top", "bottom", "left", "right"].includes(profile?.edge)
+    if (!current || !marginKeys.includes(profile?.edge)
             || !["all", "primary"].includes(profile.screens) || typeof profile.updates !== "boolean"
             || !Array.isArray(profile.groups) || profile.groups.length !== 3 || !profile.groups.every(Array.isArray))
         return null
-    const values = marginKeys(profile.edge).map(key => profile.margins?.[key])
+    // Map older profiles to top, opposite, start and end without changing widget order.
+    const values = topMargins(profile.edge, profile.margins)
     if (!values.every(value => Number.isSafeInteger(value) && value >= 0))
         return null
     const block = widgetBlock(text, name)
@@ -204,18 +249,45 @@ function mergeLayout(text, name, profile) {
     const selection = {}
     const seen = new Set()
     const groups = [[], [], []]
+    // Prefer the Notes position unless only Tasks was enabled in the saved profile.
+    const savedWidgets = [].concat(...profile.groups)
+    const external = new Set()
+    let nextIndex = -1
+    const savedClock = savedWidgets.find(item => item?.name === "Clock")
+    const savedWeather = savedWidgets.find(item => item?.name === "Weather")
+    const dayAnchor = savedWidgets.find(item => item?.name === "Day")
+        ?? (savedClock?.enabled || !savedWeather?.enabled ? savedClock ?? savedWeather : savedWeather)
+    const notes = savedWidgets.find(item => item?.name === "Notes")
+    const todo = savedWidgets.find(item => item?.name === "Todo")
+    const useTodo = !notes || (!notes.enabled && todo?.enabled)
     for (let i = 0; i < groups.length; ++i) {
         for (const saved of profile.groups[i]) {
             if (typeof saved?.name !== "string" || typeof saved.enabled !== "boolean" || seen.has(saved.name))
                 return null
             seen.add(saved.name)
-            const entry = available.get(saved.name)
+            if ((saved.name === "Notes" && useTodo) || (saved.name === "Todo" && !useTodo))
+                continue
+            if ((saved.name === "Clock" || saved.name === "Weather") && saved !== dayAnchor)
+                continue
+            let entry = available.get(saved === dayAnchor ? "Day" : saved.name === "Todo" ? "Notes" : saved.name)
+            if (externalId(saved.name)) {
+                const key = saved.name.toLowerCase()
+                if (external.has(key))
+                    return null
+                external.add(key)
+                if (!entry && installed?.(saved.name))
+                    entry = { index: nextIndex--, name: saved.name, widgetId: saved.name, enabled: saved.enabled }
+            }
             if (entry) {
                 groups[i].push(entry)
                 selection[entry.index] = saved.enabled
             }
         }
     }
+    if (dayAnchor)
+        seen.add("Day")
+    if (todo)
+        seen.add("Notes")
     // Anchor new widgets to the next surviving neighbor in their default slot.
     block.groups.forEach((group, i) => {
         const target = groups[i]
@@ -229,17 +301,18 @@ function mergeLayout(text, name, profile) {
         }
     })
     let result = withWidgets(text, block, groups, selection)
-    result = withEdge(result, name, current.edge, profile.edge)
     const margin = result && margins(result, name)
     if (!margin)
         return null
-    result = withMargins(margin, profile.edge, values)
+    result = withMargins(margin, values)
     result = withSystemOptions(result, systemOptions(result, name), profile.screens, profile.updates)
     return layoutProfile(result, name) ? result : null
 }
 
 function widgetBlock(text, name) {
     const bar = namedBar(text, name)
+    if (!bar || !topEdge.test(bar.body))
+        return null
     const block = bar && /^    widgets:[ \t]*(?:#[^\r\n]*)?\r?\n((?:^ {6}[^\r\n]*\r?\n?|^[ \t]*(?:#[^\r\n]*)?\r?\n)*)/m.exec(bar.body)
     if (!block)
         return null
@@ -261,19 +334,18 @@ function widgetBlock(text, name) {
         if (widget && current) {
             if (current.empty && !widget[2])
                 return null
-            current.entries.push({ index: index, name: widget[5], enabled: !widget[2] })
+            current.entries.push({ index: index, widgetId: widget[5], name: preferenceKey(widget[5]), enabled: !widget[2] })
         } else if (!/^[ \t]*(?:#[^\r]*)?\r?$/.test(lines[index])
                 || lines[index].trim().startsWith(disabledMarker.trim())) {
             return null
         }
     }
-    const vertical = !!slots.top
-    const groups = slotNames(vertical).map(slot => slots[slot])
+    const groups = slotNames.map(slot => slots[slot])
     if (Object.keys(slots).length !== 3 || groups.some(group => !group || group.empty === group.entries.some(widget => widget.enabled)))
         return null
 
     return {
-        body: block[1], lines: lines, groups: groups, vertical: vertical,
+        body: block[1], lines: lines, groups: groups,
         offset: bar.offset + block.index + block[0].length - block[1].length
     }
 }
@@ -293,8 +365,10 @@ function withWidgets(text, block, groups, selection) {
 
         // Reuse existing list positions so standalone YAML comments stay in place.
         const reordered = entries.map(entry => {
-            const line = widgetLine.exec(block.lines[entry.index])
             const enabled = selection[entry.index] ?? entry.enabled
+            if (entry.index < 0)
+                return "        " + (enabled ? "" : disabledMarker) + "- " + entry.widgetId
+            const line = widgetLine.exec(block.lines[entry.index])
             return line[1] + (enabled ? "" : disabledMarker) + line[3]
         })
         for (let index = 0; index < group.entries.length; ++index) {

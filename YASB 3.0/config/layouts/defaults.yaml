@@ -27,24 +27,19 @@ bars:
       left:
         - ControlCenter
         - QuickLaunch
-        - Notes
-        - Todo
+        - NotesAndTasks
         - local.clipboardhistory
         - Wallpapers
-        # yasb-disabled: - Bluetooth
-        # yasb-disabled: - Displays
         - KomorebiLayout
         - KomorebiWorkspaces
         - ActiveWindow
       center:
-        - Weather
-        - Clock
+        - Day
       right:
         - AudioVisualizer
         - Media
         - Volume
         - Systray
-        # yasb-disabled: - local.zoomies
         - HardwareMonitor
         # yasb-disabled: - SystemUpdates
         - Notifications

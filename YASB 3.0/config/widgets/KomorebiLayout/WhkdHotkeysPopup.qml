@@ -25,6 +25,7 @@ MovableBackdropPopup {
     property string status: ""
     property bool confirming: false
     property bool fileAvailable: false
+    readonly property bool busy: restartWhkd.running || editor.running
     property real reveal: 0
 
     dragHandle: headerTitle
@@ -329,10 +330,13 @@ MovableBackdropPopup {
                     }
 
                     HoverHandler { id: rowHover }
-                    ToolTip.delay: 550
-                    ToolTip.visible: rowHover.hovered && !hotkeys.moving && !wheelMotion.running
-                        && (hotkey.modelData.description !== hotkey.modelData.command || summary.truncated || note.truncated)
-                    ToolTip.text: hotkey.modelData.command
+                    InternalToolTip {
+                        theme: shortcuts.theme
+                        delay: 550
+                        requested: rowHover.hovered && !hotkeys.moving && !wheelMotion.running
+                            && (hotkey.modelData.description !== hotkey.modelData.command || summary.truncated || note.truncated)
+                        text: hotkey.modelData.command
+                    }
                 }
             }
 
