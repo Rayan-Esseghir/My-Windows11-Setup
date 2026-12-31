@@ -7,7 +7,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 </div>
 
 > [!NOTE]
-> Looking for the old YASB 2 bar? It lives on the [`yasb2` branch](https://github.com/Rayan-Esseghir/My-Windows11-Setup/tree/yasb2).
+> Looking for the old bar? See [YASB 2](#yasb-2-previous-bar).
 
 ## Table of Contents
 
@@ -15,6 +15,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 - [What's in this setup](#whats-in-this-setup)
 - [Quick install (recommended)](#quick-install-recommended)
 - [Manual installation](#manual-installation)
+- [YASB 2 (previous bar)](#yasb-2-previous-bar)
 - [Keybindings](#keybindings)
 - [Terminal scripts and games](#terminal-scripts-and-games)
 - [Windows tweaks](#windows-tweaks)
@@ -173,6 +174,7 @@ With no switches you get an interactive menu: toggle one or more items at a time
 | `-Style Minimal` / `-Style Classic` | Picks the [prompt style](#step-9-powershell-profile-oh-my-posh-and-fastfetch). **Minimal** is the default |
 | `-Shell PS5` / `PS7` / `Both` | Picks which PowerShell profile to update. **PS5** (Windows PowerShell 5.1) is the default |
 | `-StartupTask` | Creates the `StartKomorebiYASB` [login task](#startup-automation) |
+| `-Yasb2` | Installs the old YASB 2 bar instead of 3.0 |
 | `-SkipApps` | Only copies configs |
 | `-SkipConfigs` | Only installs apps |
 
@@ -558,6 +560,18 @@ The binary is installed to `%USERPROFILE%\.cargo\bin\kotofetch.exe`, so you can 
 * **Config (optional):** `%APPDATA%\kotofetch\config.toml`. In Windows PowerShell 5.1, save it as UTF-8 **without BOM**.
 * **Run it at every new terminal (optional):** add `kotofetch` to your PowerShell profile (`notepad $PROFILE`).
 * **Cleanup:** once installed, the cloned `kotofetch` folder is not needed to run the command. You can delete it to free the build cache.
+
+---
+
+## YASB 2 (previous bar)
+
+My old bar. Its files are in [`YASB 2/`](YASB%202). To install it with the rest of the core setup:
+
+```powershell
+.\install.ps1 -Only Core -Yasb2
+```
+
+If YASB 3.0 is installed, uninstall it first. Then set your weather `api_key`, location and wallpaper `image_path` in `~\.config\yasb\config.yaml`.
 
 ---
 
@@ -1275,6 +1289,10 @@ My-Windows11-Setup/
 ├── Scripts/                    # launcher, games, animations, tools
 ├── Terminal/
 │   └── settings.json
+├── YASB 2/                     # Previous bar
+│   ├── config.yaml
+│   ├── styles.css
+│   └── theme.json
 └── YASB 3.0/                   # Current bar (dev build)
     ├── config/                 # Felidbar theme
     └── addons.txt
@@ -1297,7 +1315,7 @@ git commit -m "Update configs"
 git push
 ```
 
-`backup.ps1` copies the YASB 3.0 theme into `YASB 3.0/config`, replaces API keys in its `.yaml` and `.qml` files with `YOUR_API_KEY_HERE`, preserves the UTF-8 BOM for Windows PowerShell 5.1 profiles, and skips unchanged files. Pass `-DryRun` to preview, `-Style Classic` to back up the Classic prompt/profile, `-Shell PS7` for PowerShell 7, `-NormalizeUser` to replace your user folder with `C:\Users\PC`, or `-IncludeStartWm` to also copy `~\start-wm.ps1`. It does **not** touch `Scripts/` or `start-wm.ps1` by default: those live in this repo, so edit them here. Always check `git diff` and your screenshots for usernames, IPs and Wi-Fi names before pushing.
+`backup.ps1` copies your whole setup: the YASB 3.0 config folder (mirrored, so deleted files are removed here too), the addons list, the other configs, and the scripts in `~\Scripts` that already exist in this repo. If YASB 2 is your live bar, it saves to `YASB 2` instead. It masks API keys in the YASB files. Pass `-DryRun` to preview, `-SkipScripts` to leave scripts alone, `-Style Classic` to back up the Classic prompt/profile, `-Shell PS7` for PowerShell 7, `-NormalizeUser` to replace your user folder with `C:\Users\PC`, or `-IncludeStartWm` to also copy `~\start-wm.ps1`. Always check `git diff` and your screenshots for usernames, IPs and Wi-Fi names before pushing.
 
 ---
 

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Copies your live configs into this repo, ready to commit.
-    The weather API key in YASB's config.yaml is replaced with a placeholder.
+    Includes the whole YASB 3.0 config folder and your ~\Scripts. API keys in YASB files are masked.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\backup.ps1
@@ -18,6 +18,7 @@ param(
     [string]$Shell = "PS5",
     [switch]$IncludeStartWm,
     [switch]$NormalizeUser,
+    [switch]$SkipScripts,
     [switch]$DryRun
 )
 
@@ -108,8 +109,6 @@ $themeTo = if ($Style -eq "Classic") {
 }
 
 $items = @(
-    @{ From = "$UserHome\.config\yasb\config.yaml";                    To = "YASB\config.yaml"; MaskApiKey = $true },
-    @{ From = "$UserHome\.config\yasb\styles.css";                     To = "YASB\styles.css" },
     @{ From = "$UserHome\komorebi.json";                               To = "Komorebi\komorebi.json" },
     @{ From = "$UserHome\.config\whkdrc";                              To = "Komorebi\whkdrc" },
     @{ From = (Get-WindowsTerminalSettings);                           To = "Terminal\settings.json" },
@@ -142,21 +141,85 @@ foreach ($item in $items) {
     $text = [IO.File]::ReadAllText($item.From)
     if ($NormalizeUser) { $text = Convert-ToPlaceholderUser $text }
 
-    if ($item.MaskApiKey) {
-        $text = [regex]::Replace(
-            $text,
-            '(?m)^([ \t]*api_key[ \t]*:[ \t]*)(?:"[^"\r\n]*"|''[^''\r\n]*''|[^#\r\n]*?)([ \t]*#[^\r\n]*)?[ \t]*(\r?)$',
-            '${1}"YOUR_API_KEY_HERE"${2}${3}'
-        )
-        if ($text -match '(?m)^[ \t]*api_key[ \t]*:' -and $text -notmatch 'YOUR_API_KEY_HERE') {
-            Write-Warning "Could not verify api_key masking in $($item.To) - check git diff before pushing!"
-        }
-    }
-
     Save-TextIfChanged -Dest $dest -RelPath $item.To -Text $text -Bom:([bool]$item.Bom)
 }
 
-# Note: Scripts/ and start-wm.ps1 live directly in this repo.
+# YASB 3.0: mirror the whole config folder
+$yasbSrc  = Join-Path $UserHome ".config\yasb"
+$yasbRel  = "YASB 3.0\config"
+$yasbDest = Join-Path $Repo $yasbRel
+$skip     = '(^|[\\/])(cache|dumps|__pycache__|\.git)([\\/]|$)|\.(log|tmp|dmp|old|bak)$|\.bak-'
+if (-not (Test-Path -LiteralPath (Join-Path $yasbSrc "config.yaml")) -or (Test-Path -LiteralPath (Join-Path $yasbSrc "styles.css"))) {
+    if (Test-Path -LiteralPath (Join-Path $yasbSrc "styles.css")) {
+        # YASB 2 is the live bar: save its two files to "YASB 2"
+        foreach ($name in "config.yaml", "styles.css") {
+            $from = Join-Path $yasbSrc $name
+            if (-not (Test-Path -LiteralPath $from)) { continue }
+            $text = [IO.File]::ReadAllText($from)
+            if ($NormalizeUser) { $text = Convert-ToPlaceholderUser $text }
+            $text = [regex]::Replace($text, '(?m)^([ \t]*api_key[ \t]*:[ \t]*)[^#\r\n]*?([ \t]*(#[^\r\n]*)?\r?)$', '${1}"YOUR_API_KEY_HERE"${2}')
+            Save-TextIfChanged -Dest (Join-Path $Repo "YASB 2\$name") -RelPath "YASB 2\$name" -Text $text
+        }
+    } else {
+        Write-Warning "Skipped YASB: no config in $yasbSrc"
+    }
+} else {
+    $root = (Get-Item -LiteralPath $yasbSrc -Force).FullName
+    $kept = @{}
+    Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object {
+        $rel = $_.FullName.Substring($root.Length + 1)
+        if ($rel -match $skip) { return }
+        $kept[$rel] = $true
+        $dest = Join-Path $yasbDest $rel
+        if ($_.Extension -in ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".ttf", ".otf", ".dll", ".exe") {
+            if (-not $DryRun) {
+                New-Item -ItemType Directory -Path (Split-Path $dest -Parent) -Force | Out-Null
+                Copy-Item -LiteralPath $_.FullName -Destination $dest -Force
+            }
+            return
+        }
+        $text = [IO.File]::ReadAllText($_.FullName)
+        if ($NormalizeUser) { $text = Convert-ToPlaceholderUser $text }
+        if ($_.Extension -in ".yaml", ".yml", ".qml", ".js", ".json", ".toml") {
+            # only quoted or plain literal values, so QML expressions are left alone
+            $text = [regex]::Replace($text, '(?im)^([ \t]*"?api_?key"?[ \t]*:[ \t]*)("[^"\r\n]+"|''[^''\r\n]+''|[A-Za-z0-9_-]{16,})', '${1}"YOUR_API_KEY_HERE"')
+        }
+        Save-TextIfChanged -Dest $dest -RelPath "$yasbRel\$rel" -Text $text -Bom:(Test-HasUtf8Bom $_.FullName)
+    }
+    # Remove repo files that no longer exist in your live config
+    if (Test-Path -LiteralPath $yasbDest) {
+        $destRoot = (Get-Item -LiteralPath $yasbDest).FullName
+        Get-ChildItem -LiteralPath $destRoot -Recurse -File -Force | ForEach-Object {
+            $rel = $_.FullName.Substring($destRoot.Length + 1)
+            if (-not $kept.ContainsKey($rel)) {
+                if ($DryRun) { Write-Host "  [dry run] remove     $yasbRel\$rel" -ForegroundColor DarkYellow }
+                else { Remove-Item -LiteralPath $_.FullName -Force; Write-Host "  removed    $yasbRel\$rel" -ForegroundColor DarkYellow }
+            }
+        }
+    }
+}
+
+# Installed addons list
+$yasbc = Get-Command yasbc -ErrorAction SilentlyContinue
+if ($yasbc) {
+    $addons = @(& $yasbc addons list)
+    if ($LASTEXITCODE -eq 0 -and $addons.Count) {
+        Save-TextIfChanged -Dest (Join-Path $Repo "YASB 3.0\addons.txt") -RelPath "YASB 3.0\addons.txt" -Text (($addons -join "`r`n") + "`r`n")
+    }
+}
+
+# Scripts: only the ones already in the repo, so unrelated personal scripts are never published
+$liveScripts = Join-Path $UserHome "Scripts"
+if (-not $SkipScripts -and (Test-Path -LiteralPath $liveScripts)) {
+    Get-ChildItem -LiteralPath $liveScripts -Filter *.ps1 -File | ForEach-Object {
+        $rel  = "Scripts\$($_.Name)"
+        $dest = Join-Path $Repo $rel
+        if (-not (Test-Path -LiteralPath $dest)) { Write-Warning "New script, not copied (add it by hand): $($_.Name)"; return }
+        $text = [IO.File]::ReadAllText($_.FullName)
+        if ($NormalizeUser) { $text = Convert-ToPlaceholderUser $text }
+        Save-TextIfChanged -Dest $dest -RelPath $rel -Text $text -Bom:(Test-HasUtf8Bom $_.FullName)
+    }
+}
 
 # Flow Launcher themes (.xaml)
 $themeSrc = "$env:APPDATA\FlowLauncher\Themes"
