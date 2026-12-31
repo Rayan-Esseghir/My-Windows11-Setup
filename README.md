@@ -3,8 +3,11 @@
 A complete guide to my Windows 11 customization: a tiling window manager, a custom status bar, a pastel **Catppuccin Mocha** terminal, a set of terminal games and tools, and all the little tweaks that make it clean and productive.
 
 <div align="center">
-<img src="images/desktop.jpg" width="100%" alt="My Windows 11 desktop"/>
+<img src="images/main.png" width="100%" alt="My Windows 11 desktop"/>
 </div>
+
+> [!NOTE]
+> Looking for the old YASB 2 bar? It lives on the [`yasb2` branch](https://github.com/Rayan-Esseghir/My-Windows11-Setup/tree/yasb2).
 
 ## Table of Contents
 
@@ -12,7 +15,6 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 - [What's in this setup](#whats-in-this-setup)
 - [Quick install (recommended)](#quick-install-recommended)
 - [Manual installation](#manual-installation)
-- [YASB 3.0 (dev build)](#yasb-30-dev-build-manual-install)
 - [Keybindings](#keybindings)
 - [Terminal scripts and games](#terminal-scripts-and-games)
 - [Windows tweaks](#windows-tweaks)
@@ -29,43 +31,44 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 ## Gallery
 
 <div align="center">
-<img src="images/yasb.png" width="100%" alt="YASB status bar"/>
-<br><sub>YASB 2 status bar (set up by <code>install.ps1</code>)</sub>
+<img src="images/yasb-bar.png" width="100%" alt="YASB 3.0 bar with the Felidbar theme"/>
+<br><sub>YASB 3.0 status bar with the Felidbar theme</sub>
+</div>
+
+### YASB 3.0 popups
+
+<div align="center">
+<img src="images/yasb-power-menu.png" width="32%" alt="Power menu"/>
+<img src="images/yasb-weather.png" width="32%" alt="Weather"/>
+<img src="images/yasb-calendar.png" width="32%" alt="Calendar"/>
+<br><sub>Power menu &nbsp;·&nbsp; Weather &nbsp;·&nbsp; Calendar</sub>
 <br><br>
-<img src="images/yasb3_bar.png" width="100%" alt="YASB 3.0 status bar with the Felidbar theme"/>
-<br><sub>YASB 3.0 status bar (Felidbar theme, <a href="#yasb-30-dev-build-manual-install">manual install</a>)</sub>
-</div>
-
-### Tiling layouts (Komorebi)
-
-<div align="center">
-<img src="images/bsp.jpg" width="32%" alt="BSP layout"/>
-<img src="images/Grid.jpg" width="32%" alt="Grid layout"/>
-<img src="images/wstack.jpg" width="32%" alt="Ultrawide stack layout"/>
-<br><sub>BSP &nbsp;·&nbsp; Grid &nbsp;·&nbsp; Ultrawide stack (W-STACK)</sub>
-</div>
-
-### YASB popups
-
-<div align="center">
-<img src="images/weather.png" width="32%" alt="Weather card"/>
-<img src="images/calendar.png" width="32%" alt="Calendar"/>
-<img src="images/power_menu.png" width="32%" alt="Power menu"/>
-<br><sub>Weather &nbsp;·&nbsp; Calendar &nbsp;·&nbsp; Power menu</sub>
+<img src="images/yasb-control-center.png" width="32%" alt="Control center"/>
+<img src="images/yasb-sound-player.png" width="32%" alt="Media player"/>
+<img src="images/yasb-battery.png" width="32%" alt="Battery"/>
+<br><sub>Control center &nbsp;·&nbsp; Media player &nbsp;·&nbsp; Battery</sub>
+<br><br>
+<img src="images/yasb-monitor.png" width="32%" alt="Hardware monitor"/>
+<img src="images/yasb-cpu.png" width="32%" alt="CPU"/>
+<img src="images/yasb-memory.png" width="32%" alt="Memory"/>
+<br><sub>Hardware monitor &nbsp;·&nbsp; CPU &nbsp;·&nbsp; Memory</sub>
+<br><br>
+<img src="images/yasb-notes-tasks.png" width="32%" alt="Notes and tasks"/>
+<br><sub>Notes &amp; tasks</sub>
 </div>
 
 ### Wallpapers, launcher and terminal
 
 <div align="center">
-<img src="images/wallpapers.jpg" width="49%" alt="Wallpaper gallery"/>
-<img src="images/flow_luncher.jpg" width="49%" alt="Flow Launcher"/>
-<br><sub>Wallpaper gallery (<code>Alt + W</code>) &nbsp;·&nbsp; Flow Launcher (<code>Alt + Space</code>)</sub>
+<img src="images/change-wallpapers.png" width="49%" alt="Wallpaper gallery"/>
+<img src="images/flowlauncher.png" width="49%" alt="Flow Launcher"/>
+<br><sub>Wallpaper gallery (<code>Ctrl + Alt + W</code>) &nbsp;·&nbsp; Flow Launcher (<code>Alt + Space</code>)</sub>
 <br><br>
-<img src="images/terminal.jpg" width="100%" alt="Windows Terminal with Fastfetch and the Minimal prompt"/>
-<br><sub>Windows Terminal with Fastfetch and the Minimal prompt</sub>
+<img src="images/clock-btop-cava-yazi.png" width="100%" alt="Clock, btop, Cava and Yazi"/>
+<br><sub>Clock, btop, Cava and Yazi</sub>
 <br><br>
-<img src="images/cava_clock_kotofetch.jpg" width="100%" alt="Cava, the terminal clock and kotofetch"/>
-<br><sub>Cava, the terminal clock and kotofetch</sub>
+<img src="images/fastfetch-kotofetch-arafetch.png" width="100%" alt="Fastfetch, kotofetch and arafetch"/>
+<br><sub>Fastfetch, kotofetch and arafetch</sub>
 </div>
 
 ### Scripts and games showcase
@@ -89,7 +92,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 
 | Name | Source | Installed with |
 | :--- | :--- | :--- |
-| Status Bar | [YASB](https://github.com/amnweb/yasb) | Scoop (`extras`) |
+| Status Bar | [YASB 3.0](https://github.com/amnweb/yasb) (dev build), Felidbar theme | MSI (GitHub release) |
 | Taskbar Hider | [THide](https://github.com/amnweb/thide) | MSI (GitHub release) |
 | Window Manager | [Komorebi](https://github.com/LGUG2Z/komorebi) | Scoop (`extras`) |
 | Hotkey Daemon | [whkd](https://github.com/LGUG2Z/whkd) | Scoop (`extras`) |
@@ -99,6 +102,7 @@ A complete guide to my Windows 11 customization: a tiling window manager, a cust
 | Prompt | [Oh My Posh](https://ohmyposh.dev/) | winget |
 | System Info | [Fastfetch](https://github.com/fastfetch-cli/fastfetch) | winget |
 | Japanese Quotes | [kotofetch](https://github.com/hxpe-dev/kotofetch) | Built from source with Cargo (Rust) |
+| Arabic Poetry | [arafetch](https://github.com/Rayan-Esseghir/arafetch) (my project) | PowerShell Gallery / source |
 | File Manager (TUI) | [Yazi](https://github.com/sxyazi/yazi) | winget |
 | System Monitor (TUI) | [btop4win](https://github.com/aristocratos/btop4win) | Manual (GitHub release) |
 | Audio Visualizer | [Cava](https://github.com/karlstav/cava) | winget |
@@ -139,13 +143,13 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 With no switches you get an interactive menu: toggle one or more items at a time (e.g. `4 5 T`, or `A` for all), cycle the install mode (`M`), prompt style (`S`), PowerShell profile target (`P`), or dry-run preview (`D`), then press **Enter**.
 
 > [!IMPORTANT]
-> The installer sets up **YASB 2** only. **YASB 3.0 is not included** because it is still a dev build. To try it, follow the [manual YASB 3.0 steps](#yasb-30-dev-build-manual-install).
+> The bar is **YASB 3.0**, which is still a dev build, so expect bugs and breaking changes. If you have YASB 2 from Scoop, remove it first: `yasbc stop`, `yasbc disable-autostart`, `scoop uninstall yasb`.
 
 ### Components
 
 | Component | Apps | Configs |
 | :--- | :--- | :--- |
-| `Core` | Komorebi, whkd, YASB, Masir, Oh My Posh, Nerd Font | YASB, Komorebi, whkd, app rules |
+| `Core` | Komorebi, whkd, YASB 3.0 (dev), Masir, Oh My Posh, Nerd Font | YASB, Komorebi, whkd, app rules |
 | `Terminal` | Windows Terminal, Oh My Posh, Fastfetch, Cava, Nerd Font | Terminal, profile, prompt theme, Fastfetch, Cava |
 | `Tools` | Yazi, fzf, fd, zoxide, ripgrep, jq, FFmpeg, ImageMagick, 7zip | none |
 | `Launcher` | Flow Launcher | Themes |
@@ -195,7 +199,7 @@ With no switches you get an interactive menu: toggle one or more items at a time
 
 ### Then do these manual steps
 
-1. Open `%USERPROFILE%\.config\yasb\config.yaml` and set your **weather API key** and **wallpapers folder**
+1. Install the YASB addons in [`YASB 3.0/addons.txt`](YASB%203.0/addons.txt) with `yasbc addons install <id>`, then set your city and wallpaper folder in the bar's settings
 2. Install [btop4win](#step-5-btop4win) by hand
 3. In Flow Launcher: Settings → Theme → select **Catppuccin_Mocha** (or **Tokyo Night Dark**)
 4. Install the [mouse cursors](#step-12-mouse-cursors) (optional)
@@ -222,10 +226,10 @@ scoop install git 7zip
 scoop bucket add extras
 ```
 
-### Step 2: Komorebi + whkd + YASB (Scoop)
+### Step 2: Komorebi + whkd (Scoop)
 
 ```powershell
-scoop install extras/komorebi extras/whkd extras/yasb
+scoop install extras/komorebi extras/whkd
 ```
 
 ### Step 3: Everything else (winget)
@@ -252,7 +256,7 @@ Close and reopen the terminal after installing so the new commands are found.
 
 ### Step 4: Nerd Font
 
-The terminal uses **JetBrainsMono Nerd Font Mono** and YASB uses **JetBrainsMono NFP**. Both come from the same font package.
+The terminal uses **JetBrainsMono Nerd Font Mono**.
 
 ```powershell
 oh-my-posh font install JetBrainsMono
@@ -332,67 +336,38 @@ Remove-Item "$env:USERPROFILE\applications.old.json"
 - Available v2 rule categories in `applications.json`: `ignore`, `manage`, `floating`, `transparency_ignore`, `tray_and_multi_window`, `layered`, `object_name_change`, and `slow_application`.
 - Once community rules add support for an app you manually configured (such as Claude's `layered` rule), you can remove your manual entry from `komorebi.json` and reload.
 
-### Step 7: YASB (status bar)
-
-> [!NOTE]
-> Some stuff in my config might not work if you just copy and paste it. Be sure to add your own API key for the weather widget to work, and update your folder paths.
-
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\yasb" | Out-Null
-Copy-Item .\YASB\config.yaml "$env:USERPROFILE\.config\yasb\config.yaml"
-Copy-Item .\YASB\styles.css  "$env:USERPROFILE\.config\yasb\styles.css"
-```
-
-Then edit `config.yaml`:
-
-| Setting | What to change |
-| :--- | :--- |
-| `weather` → `api_key` | Your free key from [weatherapi.com](https://www.weatherapi.com/) |
-| `weather` → `location` | Your city |
-| `wallpapers` → `image_path` | Your wallpapers folder |
-
-Start the bar with `yasbc start`, or reload it with `yasbc reload` (it also watches the config and stylesheet for changes).
-
-**Bar layout:**
-
-| Left | Center | Right |
-| :--- | :--- | :--- |
-| Komorebi workspaces, active layout, active window | Clock | Cava, weather, RAM, wallpapers, battery, power menu |
-
-Press `Alt + W` to open the wallpaper gallery.
-
-### YASB 3.0 (dev build, manual install)
+### Step 7: YASB 3.0 (status bar)
 
 > [!WARNING]
-> YASB 3.0 is **not part of `install.ps1`** because it is still a dev build, so expect bugs and changes. It can't read a YASB 2 `config.yaml`, and not every YASB 2 widget is available yet.
+> YASB 3.0 is a dev build. It can't read a YASB 2 `config.yaml`, and WinGet, Scoop and Chocolatey still install YASB 2.
 
-**1. Stop YASB 2 and back up your config** (run from any PowerShell window):
+**1. Back up any existing config:**
 
 ```powershell
-yasbc stop
 if (Test-Path "$env:USERPROFILE\.config\yasb") {
-    Copy-Item "$env:USERPROFILE\.config\yasb" "$env:USERPROFILE\.config\yasb-v2-backup" -Recurse
+    yasbc stop
+    Copy-Item "$env:USERPROFILE\.config\yasb" "$env:USERPROFILE\.config\yasb-backup" -Recurse
 }
 ```
 
-If you installed YASB 2 with Scoop, I suggest removing it so the two versions don't clash: `scoop uninstall yasb`.
+**2. Install the dev build.** Download `yasb-dev-x64.msi` (or `yasb-dev-aarch64.msi` for ARM) from the [YASB dev release](https://github.com/amnweb/yasb/releases/tag/dev) and run it.
 
-**2. Install the dev build.** Download `yasb-dev-x64.msi` (or `yasb-dev-aarch64.msi` for ARM) from the [YASB dev release](https://github.com/amnweb/yasb/releases/tag/dev) and run it. WinGet, Scoop and Chocolatey still install YASB 2.
-
-**3. Copy my config** from the repo folder:
+**3. Copy my config:**
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\yasb" | Out-Null
 Copy-Item ".\YASB 3.0\config\*" "$env:USERPROFILE\.config\yasb" -Recurse -Force
 ```
 
-**4. Install the addons.** [`YASB 3.0/addons.txt`](YASB%203.0/addons.txt) lists the ones I use. Install each by its ID:
+**4. Install the addons** listed in [`YASB 3.0/addons.txt`](YASB%203.0/addons.txt):
 
 ```powershell
 yasbc addons install <id>
 ```
 
-**5. Start the bar** with `yasbc start`.
+**5. Start the bar** with `yasbc start`, then set your city and wallpaper folder in its settings.
+
+**Theme shortcuts (defaults):** wallpaper gallery `Ctrl + Alt + W`, clipboard history `Alt + Shift + V`, launcher `Alt + Space`. Flow Launcher also uses `Alt + Space`, so change one of the two.
 
 More help: [YASB 3 docs](https://docs.yasb.dev/dev).
 
@@ -431,7 +406,7 @@ Copy-Item "$dest\settings.json" "$dest\settings.json.bak"
 Copy-Item .\Terminal\settings.json "$dest\settings.json"
 ```
 
-Highlights: Catppuccin Mocha color scheme, acrylic background at 65% opacity, JetBrainsMono Nerd Font Mono at 10pt, Windows PowerShell as the default profile. New windows open at 160 columns × 42 rows, so they look right both full screen and in a Komorebi split.
+Highlights: Catppuccin Mocha color scheme, 80% opacity, JetBrainsMono Nerd Font Mono at 10pt, **PowerShell 7** as the default profile (install it with `winget install --id Microsoft.PowerShell -e`, and run the installer with `-Shell Both`). New windows open at 160 columns × 42 rows, so they look right both full screen and in a Komorebi split.
 
 ### Step 9: PowerShell profile, Oh My Posh and Fastfetch
 
@@ -525,7 +500,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\cava" | Out-Null
 Copy-Item .\Cava\config "$env:USERPROFILE\.config\cava\config"
 ```
 
-Run `cava` in the terminal while music is playing. The little visualizer in the YASB bar is a separate widget, configured in `YASB/config.yaml` (`cava` section).
+Run `cava` in the terminal while music is playing. The visualizer in the YASB bar is a separate widget that doesn't use this file.
 
 ### Step 12: Mouse cursors
 
@@ -594,7 +569,7 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 | :--- | :--- |
 | `Alt + Enter` | Open Windows Terminal |
 | `Alt + Space` | Flow Launcher |
-| `Alt + W` | YASB wallpaper gallery |
+| `Ctrl + Alt + W` | Wallpaper gallery (set in the YASB theme, not whkd) |
 | `Alt + Shift + Y` | Open Yazi (file manager) |
 | `Alt + Shift + B` | Open btop (system monitor) |
 | `Alt + Shift + K` | Open terminal clock (`clock.ps1`) |
@@ -608,8 +583,8 @@ All shortcuts live in [`Komorebi/whkdrc`](Komorebi/whkdrc).
 | `Alt + Shift + =` / `-` | Resize vertically |
 | `Alt + F` | Toggle floating |
 | `Alt + Shift + F` | Toggle monocle |
-| `Alt + M` | Toggle maximize |
-| `Alt + Shift + M` | Minimize |
+| `Alt + M` | Minimize |
+| `Alt + Shift + M` | Toggle maximize |
 | `Alt + Shift + Q` | Close window |
 | `Alt + 1…8` | Go to workspace 1…8 |
 | `Alt + Shift + 1…8` | Move window to workspace 1…8 |
@@ -1300,12 +1275,8 @@ My-Windows11-Setup/
 ├── Scripts/                    # launcher, games, animations, tools
 ├── Terminal/
 │   └── settings.json
-├── YASB/                       # YASB 2
-│   ├── config.yaml
-│   ├── styles.css
-│   └── theme.json
-└── YASB 3.0/                   # Dev build, manual install
-    ├── config/
+└── YASB 3.0/                   # Current bar (dev build)
+    ├── config/                 # Felidbar theme
     └── addons.txt
 ```
 
@@ -1319,14 +1290,14 @@ After changing something on your PC, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backup.ps1
-Select-String "api_key" .\YASB\config.yaml    # must say YOUR_API_KEY_HERE
 git status
+git diff
 git add .
 git commit -m "Update configs"
 git push
 ```
 
-`backup.ps1` replaces your weather API key with `YOUR_API_KEY_HERE`, preserves the UTF-8 BOM for Windows PowerShell 5.1 profiles, and skips unchanged files. Pass `-DryRun` to preview, `-Style Classic` to back up the Classic prompt/profile, `-Shell PS7` for PowerShell 7, `-NormalizeUser` to replace your user folder with `C:\Users\PC`, or `-IncludeStartWm` to also copy `~\start-wm.ps1`. It does **not** touch `Scripts/` or `start-wm.ps1` by default: those live in this repo, so edit them here. Always check `git diff` and your screenshots for usernames, IPs and Wi-Fi names before pushing.
+`backup.ps1` copies the YASB 3.0 theme into `YASB 3.0/config`, replaces API keys in its `.yaml` and `.qml` files with `YOUR_API_KEY_HERE`, preserves the UTF-8 BOM for Windows PowerShell 5.1 profiles, and skips unchanged files. Pass `-DryRun` to preview, `-Style Classic` to back up the Classic prompt/profile, `-Shell PS7` for PowerShell 7, `-NormalizeUser` to replace your user folder with `C:\Users\PC`, or `-IncludeStartWm` to also copy `~\start-wm.ps1`. It does **not** touch `Scripts/` or `start-wm.ps1` by default: those live in this repo, so edit them here. Always check `git diff` and your screenshots for usernames, IPs and Wi-Fi names before pushing.
 
 ---
 
@@ -1334,12 +1305,12 @@ git push
 
 | Problem | Fix |
 | :--- | :--- |
-| Icons show as squares | Install the Nerd Font, then select it in Windows Terminal and keep `JetBrainsMono NFP` in YASB's `styles.css` |
+| Icons show as squares | Install the Nerd Font, then select it in Windows Terminal and select it in the bar's settings |
 | No status bar | Run `yasbc start`. Check that Komorebi is running (`komorebic state`) |
 | Windows don't tile | Run `komorebic start --whkd`. Make sure `komorebi.json` is in your user folder and `KOMOREBI_CONFIG_HOME` is set to it |
 | Shortcuts don't work | Press `Alt + O` to reload whkd, or check that `~\.config\whkdrc` exists. Key names like `oem_1` and `oem_period` depend on your keyboard layout, so adjust them in `whkdrc` if one key does nothing |
-| Weather widget is empty | Add your own API key in YASB `config.yaml` |
-| Wallpaper gallery is empty | Set `image_path` to a folder that exists |
+| Weather widget is empty | Set your city in the bar's settings |
+| Wallpaper gallery is empty | Add a wallpaper folder in the bar's settings |
 | Focus doesn't follow the mouse | Masir isn't running. Start it with `masir` |
 | Some apps get tiled badly | Back up, update, and compare `applications.json` (see [Updating and comparing community app rules](#updating-and-comparing-community-app-rules)), then check that `app_specific_configuration_path` in `komorebi.json` points to your file. Add custom overrides in `komorebi.json`, never in `applications.json` |
 | Fastfetch logo is missing | Fix the `C:/Users/PC/...` path in `Fastfetch/config.jsonc` and in the profile |
@@ -1359,7 +1330,7 @@ A huge thanks to the following creators and repositories that inspired this setu
 * **[SleepyCatHey / Ultimate-Win11-Setup](https://github.com/SleepyCatHey/Ultimate-Win11-Setup/tree/main)** - Used as a major reference for structuring these dotfiles and organizing the layout.
 * **[MrDLingters / Win11TokyoNight](https://github.com/MrDLingters/Win11TokyoNight/tree/main)** - A fantastic Windows customization repository that helped shape this setup.
 * **[Windows Ricing Guide (by darrenlingters3512)](https://www.youtube.com/watch?v=9RJre4byy2g&t=2236s)** - This complete installation tutorial was incredibly helpful for learning how to install and configure tools like Komorebi, Masir, and YASB from scratch.
-* **[amnweb / yasb-themes](https://github.com/amnweb/yasb-themes)** - My YASB bar started from the "Simple Widgets" theme by **elrondforwin**.
+* **Felidbar** (`scartoni.felidbar`, from yasb-addons) - The YASB 3.0 theme I use.
 * **[hxpe-dev / kotofetch](https://github.com/hxpe-dev/kotofetch)** - The Japanese quote tool shown in the terminal.
 * **[Catppuccin](https://github.com/catppuccin/catppuccin)** - The color palette used everywhere.
 
@@ -1367,4 +1338,4 @@ A huge thanks to the following creators and repositories that inspired this setu
 
 ## License
 
-My own configs and scripts are released under the [MIT License](LICENSE). Third-party items (Catppuccin themes, the YASB "Simple Widgets" theme, the Flow Launcher themes, and the tools themselves) keep their own licenses.
+My own configs and scripts are released under the [MIT License](LICENSE). Third-party items (Catppuccin themes, the Flow Launcher themes, and the tools themselves) keep their own licenses.
