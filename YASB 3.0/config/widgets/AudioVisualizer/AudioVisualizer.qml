@@ -2,7 +2,8 @@ import QtQuick
 import Yasb.Widgets
 
 AudioVisualizer {
-    transform: Translate { x: bar.vertical ? Math.round((width - graphWidth) / 2) : 0 }
+    // A hidden window can still have visible child items. Suspend spectrum updates until it returns.
+    visible: shown && Window.visibility !== Window.Hidden && Window.visibility !== Window.Minimized
     settings {
         style: "bars"
         graphHeight: 14
@@ -10,7 +11,7 @@ AudioVisualizer {
         sensitivity: 50
         autoGain: true
         framerate: 30
-        freqMin: 60
+        freqMin: 500
         freqMax: 12000
         hideIdle: true
         hideIdleAfter: 2000

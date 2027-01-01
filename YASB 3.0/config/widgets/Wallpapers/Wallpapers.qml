@@ -66,8 +66,8 @@ Item {
     readonly property Theme theme: bar.theme
     readonly property Settings settings: Settings {
         theme: wallpapers.theme
-        folders: ["C:\\Users\\PC\\Pictures\\Wallpapers"]
-        transition: "circle_top"
+        folders: ColorSchemes.wallpaperFolders
+        transition: ColorSchemes.options.wallpaperTransition
         iconSize: 18
         hotkey: ColorSchemes.savedShortcuts.gallery
         hotkeyScreen: ColorSchemes.savedShortcuts.panelScreen
@@ -193,7 +193,12 @@ Item {
     implicitHeight: label.height
     Accessible.role: Accessible.Button
     Accessible.name: ColorSchemes.translate("common.wallpapers")
+    activeFocusOnTab: true
+    Accessible.expanded: !!opened
     Accessible.onPressAction: toggleGallery()
+    Keys.onReturnPressed: toggleGallery()
+    Keys.onEnterPressed: toggleGallery()
+    Keys.onSpacePressed: toggleGallery()
 
     function toggleGallery() {
         if (opened) {
@@ -258,7 +263,6 @@ Item {
     Text {
         id: label
 
-        anchors.horizontalCenter: wallpapers.bar.vertical ? parent.horizontalCenter : undefined
         y: Math.round((parent.height - height) / 2)
         width: wallpapers.settings.iconSize
         height: wallpapers.settings.iconSize

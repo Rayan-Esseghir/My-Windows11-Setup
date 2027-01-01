@@ -16,22 +16,34 @@ QtObject {
     property var widgetBlock: null
     property var widgetGroups: []
     property var widgetSelection: ({})
+    function missing(entry): bool {
+        return entry.missing === true
+    }
+
+    function removeEntry(entry) {
+        if (!missing(entry) || Addon.Storage.installedWidget(entry.widgetId))
+            return
+        selectWidget(entry, entry.enabled)
+        widgetGroups = widgetGroups.map(group => group.filter(item => item.index !== entry.index))
+    }
     readonly property bool widgetOrderChanged: widgetBlock !== null && widgetGroups.some((entries, group) => {
         const original = widgetBlock.groups[group].entries
         return entries.length !== original.length
             || entries.some((entry, index) => entry.index !== original[index].index)
     })
     readonly property bool editPills: ColorSchemes.options.barFormat === "pills"
-    property var linkDraft: []
+    property var linkEdits: null
+    readonly property var linkDraft: linkEdits ?? ColorSchemes.options.pillLinks
     property var textDraft: null
-    property bool textVertical: anchor.vertical
-    readonly property var textChoices: BarConfig.widgetText(textVertical, textDraft ?? ColorSchemes.options.widgetText ?? {})
+    readonly property var textChoices: BarConfig.widgetText(textDraft ?? ColorSchemes.options.widgetText ?? {})
     readonly property var textPreview: previewActive ? textDraft : null
     property var indicatorDraft: null
     readonly property var indicatorLayout: indicatorDraft ?? Hardware.IndicatorPreferences.layout
     readonly property var indicatorPreview: previewActive ? indicatorDraft : null
     property bool moveTogether: false
-    readonly property bool linksChanged: editPills && JSON.stringify(linkDraft) !== JSON.stringify(ColorSchemes.options.pillLinks)
+    readonly property bool linksChanged: editPills && linkEdits !== null
+        && (linkEdits.length !== ColorSchemes.options.pillLinks.length
+            || linkEdits.some((key, i) => key !== ColorSchemes.options.pillLinks[i]))
     readonly property var linkPreview: previewActive && linksChanged ? linkDraft : null
     readonly property bool widgetConfigChanged: widgetOrderChanged || Object.keys(widgetSelection).length > 0
     readonly property bool widgetsChanged: widgetConfigChanged || linksChanged || indicatorDraft !== null || textDraft !== null
@@ -39,12 +51,11 @@ QtObject {
         ? previewWidgetGroups() : null
     property string widgetMessageKey: ""
     property var pendingWidgets: null
-    readonly property var groupLabels: BarConfig.slotNames(anchor.vertical).map(key => ColorSchemes.translate("widgets." + key))
+    readonly property var groupLabels: BarConfig.slotNames.map(key => ColorSchemes.translate("widgets." + key))
     readonly property var fixedWidgets: ["ControlCenter", "PowerMenu"]
     readonly property var widgetNames: ({
         ControlCenter: "controlCenter.controlCenter",
-        Notes: "notes.title",
-        Todo: "tasks.title",
+        Notes: "records.title",
         "local.clipboardhistory": "clipboard.clipboard",
         Wallpapers: "appearance.galleryTab",
         KomorebiLayout: "komorebi.activeLayout",
@@ -52,19 +63,16 @@ QtObject {
         ActiveWindow: "widgets.activeWindow",
         QuickLaunch: "launcher.quickLaunch",
         Weather: "weather.title",
-        Clock: "calendar.calendar",
+        Clock: "day.clock",
+        Day: "day.title",
         AudioVisualizer: "widgets.audioVisualizer",
         Media: "widgets.media",
         Systray: "systray.systemTray",
-        "local.zoomies": "widgets.zoomies",
-        Bluetooth: "common.bluetooth",
-        Displays: "displays.title",
-        Drives: "drives.title",
         HardwareMonitor: "hardware.title",
         SystemUpdates: "updates.title",
         Volume: "common.volume",
         Notifications: "common.notifications",
-        PowerMenu: "common.power"
+        PowerMenu: "power.powerMenu"
     })
 
     readonly property Connections persistence: Connections {
@@ -96,20 +104,19 @@ QtObject {
     }
 
     function loadWidgets() {
-        textVertical = anchor.vertical
         textDraft = null
         indicatorDraft = null
-        linkDraft = ColorSchemes.options.pillLinks
+        linkEdits = null
         moveTogether = false
-        widgetBlock = BarConfig.widgetBlock(FileStore.read("config.yaml"), anchor.name)
-        const groups = widgetBlock ? widgetBlock.groups.map(group => group.entries) : []
+        const block = BarConfig.widgetBlock(FileStore.read("config.yaml"), anchor.name)
+        const groups = block ? block.groups.map(group => group.entries) : []
+        for (const entry of [].concat(...groups)) {
+            if (BarConfig.externalId(entry.widgetId))
+                entry.missing = !Addon.Storage.installedWidget(entry.widgetId)
+        }
+        widgetBlock = block
         const fixed = [].concat(...groups).filter(entry => fixedWidgets.includes(entry.name))
-        const selection = {}
         if (fixed.length) {
-            for (const entry of fixed) {
-                if (!entry.enabled)
-                    selection[entry.index] = true
-            }
             const movable = groups.map(entries => entries.filter(entry => !fixedWidgets.includes(entry.name)))
             movable[0].unshift(...fixed.filter(entry => entry.name === "ControlCenter"))
             movable[2].push(...fixed.filter(entry => entry.name === "PowerMenu"))
@@ -117,42 +124,63 @@ QtObject {
         } else {
             widgetGroups = groups
         }
-        widgetSelection = selection
+        widgetSelection = {}
         widgetMessageKey = widgetBlock ? "" : "widgets.configUnsupported"
     }
 
     function previewWidgetGroups(): var {
-        const names = BarConfig.slotNames(anchor.vertical)
+        const names = BarConfig.slotNames
         const loaded = new Map()
         for (let group = 0; group < names.length; ++group) {
-            const entries = widgetBlock.groups[group].entries.filter(entry => entry.enabled)
             const widgets = Array.from(anchor.context.widgets[names[group]] ?? [])
-            if (entries.length !== widgets.length || entries.some((entry, index) => entry.name !== widgets[index].name))
+            const entries = widgetBlock.groups[group].entries.filter(entry => entry.enabled
+                && (!missing(entry) || widgets.some(widget => widget.name === entry.widgetId)))
+            if (entries.length !== widgets.length || entries.some((entry, index) => entry.widgetId !== widgets[index].name))
                 return null
             entries.forEach((entry, index) => loaded.set(entry.index, widgets[index]))
         }
         return widgetGroups.map((entries, group) => {
-            const ordered = entries.filter(entry => widgetSelection[entry.index] ?? entry.enabled)
+            const ordered = entries.filter(entry => !missing(entry) && (widgetSelection[entry.index] ?? entry.enabled))
             const original = widgetBlock.groups[group].entries.filter(entry => entry.enabled).map(entry => entry.index)
             if (ordered.length === original.length && ordered.every((entry, position) => entry.index === original[position]))
                 return null
-            const widgets = ordered.map(entry => loaded.get(entry.index) ?? previewWidgetFile(entry.name))
+            const widgets = ordered.map(entry => loaded.get(entry.index) ?? previewWidgetFile(entry.widgetId))
             return widgets.includes(null) ? null : widgets
         })
     }
 
     function previewWidgetFile(name: string): var {
-        const filename = name === "local.zoomies" ? "Zoomies"
-            : name === "local.clipboardhistory" ? "ClipboardHistory" : name.split(".").pop()
         const folder = `../widgets/${name}`
-        const localUrl = Qt.resolvedUrl(`${folder}/${filename}.qml`)
+        if (name === "local.clipboardhistory")
+            return { name, url: Qt.resolvedUrl(`${folder}/ClipboardHistory.qml`) }
+        if (BarConfig.externalId(name)) {
+            // Disabled YAML entries have no BarContext URL. YASB records the
+            // exact filename in the install receipt, even without a qmldir.
+            const expected = name.split(".")[1].toLowerCase() + ".qml"
+            const receipt = `widgets/${name}/.install.json`
+            let file
+            if (FileStore.exists(receipt)) {
+                try {
+                    file = Object.keys(JSON.parse(FileStore.read(receipt))).find(key => key.toLowerCase() === expected)
+                } catch (error) {
+                    // Older or manually copied modules may only have a qmldir.
+                }
+            }
+            if (!file) {
+                const module = FileStore.read(`widgets/${name}/qmldir`)
+                const files = module.match(/[\w-]+\.qml(?=\s*(?:#.*)?$)/gm) ?? []
+                file = files.find(key => key.toLowerCase() === expected)
+            }
+            return file ? { name, url: Qt.resolvedUrl(`${folder}/${file}`) } : null
+        }
+        const localUrl = Qt.resolvedUrl(`${folder}/${name}.qml`)
         const manifestUrl = Qt.resolvedUrl(`${folder}/manifest.json`)
         const hasLocalFile = FileStore.exists(String(localUrl))
         if (hasLocalFile && !FileStore.exists(String(manifestUrl)))
             return { name, url: localUrl }
 
         // Disabled entries have no URL in BarContext. Resolve built-ins through the installed module.
-        const builtin = name.includes(".") ? null : Qt.createComponent("Yasb.Widgets", name)
+        const builtin = name.includes(".") || BarConfig.preferenceKey(name) !== name ? null : Qt.createComponent("Yasb.Widgets", name)
         const builtinUrl = builtin?.status === Component.Ready ? String(builtin.url) : ""
         builtin?.destroy()
         if (hasLocalFile) {
@@ -172,8 +200,6 @@ QtObject {
     }
 
     function selectWidget(entry, enabled) {
-        if (fixedWidgets.includes(entry.name))
-            return
         const selection = Object.assign({}, widgetSelection)
         if (enabled === entry.enabled)
             delete selection[entry.index]
@@ -197,9 +223,9 @@ QtObject {
     function toggleText(name: string) {
         const saved = ColorSchemes.options.widgetText
         const next = Object.assign({}, textDraft ?? saved)
-        const key = BarConfig.textKey(name, textVertical)
+        const key = BarConfig.textKey(name)
         const value = !textChoices[name]
-        if (value === BarConfig.textDefaults(textVertical)[name])
+        if (value === BarConfig.textDefaults()[name])
             delete next[key]
         else
             next[key] = value
@@ -210,7 +236,7 @@ QtObject {
 
     function toggleLink(a, b) {
         const key = BarConfig.linkKey(a, b)
-        linkDraft = linkDraft.includes(key) ? linkDraft.filter(item => item !== key) : linkDraft.concat(key).sort()
+        linkEdits = linkDraft.includes(key) ? linkDraft.filter(item => item !== key) : linkDraft.concat(key).sort()
         widgetMessageKey = ""
     }
 
@@ -294,7 +320,7 @@ QtObject {
             return
         const text = FileStore.read("config.yaml")
         const current = BarConfig.widgetBlock(text, anchor.name)
-        if (!current || current.body !== widgetBlock.body) {
+        if (!current || current.body !== widgetBlock?.body) {
             loadWidgets()
             if (widgetBlock)
                 widgetMessageKey = "widgets.configChanged"
@@ -359,7 +385,7 @@ QtObject {
         pendingWidgets = null
         if (edit.updated !== edit.original) {
             const changed = FileStore.read("config.yaml") !== edit.original
-            if (changed || !Addon.Storage.saveConfig(edit.updated)) {
+            if (changed || !Addon.Storage.saveConfig(edit.updated, edit.original)) {
                 if (edit.indicators)
                     Hardware.IndicatorPreferences.save(edit.previousIndicators)
                 if (edit.appearance)

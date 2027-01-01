@@ -7,9 +7,9 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Yasb
 import Yasb.Bar
-import Yasb.Common
 import Yasb.Themes
 import "../../components"
+import "../../components/Audio"
 import "../../themes/ColorSchemes"
 
 Item {
@@ -82,7 +82,6 @@ Item {
         textColor: theme.colors.accent
     }
 
-    readonly property string edge: bar.edge
     readonly property string text: format(settings.label)
 
     function format(template: string): string {
@@ -100,14 +99,16 @@ Item {
 
     function placePopup() {
         if (!popup.manuallyPositioned)
-            popup.place(volume, edge, settings.popupGap, "center")
+            popup.placeOnMonitor(volume, settings.popupGap, "center")
     }
 
     function togglePopup() {
         if (popup.visible)
             popup.close()
         else {
-            audio.refreshApps()
+            if (settings.showApps)
+                audio.refreshApps()
+            contentLoader.active = true
             popup.devicesOpen = false
             popup.appsOpen = settings.appsExpanded
             placePopup()
@@ -116,19 +117,19 @@ Item {
     }
 
     implicitWidth: row.implicitWidth
-    implicitHeight: bar.vertical ? 22 + sideLabel.implicitHeight : row.implicitHeight
+    implicitHeight: row.implicitHeight
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: audio.muted ? ColorSchemes.translate("volume.volumeMuted") : ColorSchemes.translate("volume.percentLabel").arg(audio.volume)
+    Accessible.expanded: popup.visible
     Accessible.onPressAction: togglePopup()
     Keys.onReturnPressed: togglePopup()
+    Keys.onEnterPressed: togglePopup()
     Keys.onSpacePressed: togglePopup()
 
     Component.onDestruction: popup.hide()
 
-    AudioOutput {
-        id: audio
-    }
+    readonly property AudioOutput audio: SharedOutput
 
     Connections {
         target: audio
@@ -160,8 +161,7 @@ Item {
 
     Row {
         id: row
-        anchors.horizontalCenter: volume.bar.vertical ? parent.horizontalCenter : undefined
-        height: volume.bar.vertical ? 22 : parent.height
+        height: parent.height
         spacing: 4
 
         Item {
@@ -201,19 +201,12 @@ Item {
         Label {
             objectName: "label"
             anchors.verticalCenter: parent.verticalCenter
-            visible: volume.bar.widgetText.Volume && !volume.bar.vertical && text !== ""
+            visible: volume.bar.widgetText.Volume && text !== ""
             text: volume.text
             textFormat: Text.PlainText
             color: speakerHover.color
             font: volume.settings.font
         }
-    }
-
-    SideBarLabel {
-        id: sideLabel
-        text: volume.bar.vertical && volume.bar.widgetText.Volume ? volume.text : ""
-        labelFont: volume.settings.font
-        ink: speakerHover.color
     }
 
     MouseArea {
@@ -326,11 +319,24 @@ Item {
         }
 
         HoverHandler { enabled: control.enabled; cursorShape: Qt.PointingHandCursor }
-        ToolTip {
-            popupType: Popup.Window
-            visible: control.hovered && text !== "" && !control.down
-            delay: 500
+        VolumeHint {
+            anchorItem: control
+            requested: control.hovered && text !== "" && !control.down && popup.visible
             text: control.hint || (control.wrapLabel && buttonLabel?.truncated ? control.text : "")
+        }
+    }
+
+    component VolumeHint: BarInfoToolTip {
+        id: hint
+        bar: volume.bar
+        insidePopup: true
+        delay: 500
+        contentItem: Label {
+            text: hint.text
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: volume.theme.colors.text
+            font: volume.settings.popupFont
         }
     }
 
@@ -412,7 +418,8 @@ Item {
 
     MovableBackdropPopup {
         id: popup
-        dragHandle: panelHeading
+        readonly property VolumeView view: contentLoader.item as VolumeView
+        dragHandle: null
         Component.onCompleted: Qt.callLater(() => (volume.bar as Layouts.PopupWatchingBar)?.watchPopup(popup, () => volume.togglePopup(),
             () => triggerHover.hovered, () => panelHover.hovered, null))
 
@@ -422,7 +429,8 @@ Item {
 
         title: ColorSchemes.translate("common.volume")
         width: Math.min(volume.settings.popupWidth, volume.Screen.width - 16)
-        height: Math.min(popupContent.implicitHeight + 28, volume.Screen.desktopAvailableHeight - 44)
+        height: Math.min((view?.contentHeight ?? 0) + 28, Math.max(1, popup.monitorHeight
+            - volume.bar.height - volume.settings.popupGap - 8))
         anchor: volume
         font: volume.settings.popupFont
         theme: volume.theme
@@ -432,11 +440,12 @@ Item {
         onVisibleChanged: {
             if (!visible) {
                 reveal = 0
-                scroll.contentY = 0
+                if (view)
+                    view.contentY = 0
             }
         }
 
-        Rectangle {
+        PanelSurface {
             id: surface
 
             anchors.fill: parent
@@ -444,16 +453,20 @@ Item {
             border.width: (volume.theme as Themes.FelidbarTheme)?.popupOutline ? 1 : 0
             border.color: volume.theme.popup.border
             color: ColorSchemes.popupSurface(volume.settings.popupColor)
-            opacity: popup.reveal
-            scale: 0.94 + popup.reveal * 0.06
-            transformOrigin: volume.edge === "bottom" ? Item.Bottom : Item.Top
+            progress: popup.reveal
             HoverHandler { id: panelHover }
 
-            Flickable {
-                id: scroll
-
+            PanelContentLoader {
+                id: contentLoader
                 anchors.fill: parent
                 anchors.margins: 14
+                panelVisible: popup.visible
+                sourceComponent: VolumeView {}
+            }
+
+            component VolumeView: Flickable {
+                id: scroll
+                readonly property alias heading: panelHeading
                 contentHeight: popupContent.implicitHeight
                 contentWidth: width
                 clip: true
@@ -622,10 +635,9 @@ Item {
                             font: volume.settings.popupFont
 
                             HoverHandler { id: singleOutputHover }
-                            ToolTip {
-                                popupType: Popup.Window
-                                visible: singleOutputHover.hovered && singleOutput.truncated
-                                delay: 500
+                            VolumeHint {
+                                anchorItem: singleOutput
+                                requested: singleOutputHover.hovered && singleOutput.truncated && popup.visible
                                 text: singleOutput.text
                             }
                         }
@@ -689,7 +701,7 @@ Item {
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: {
-                            const budget = Math.min(208, Math.floor(volume.Screen.desktopAvailableHeight * 0.25))
+                            const budget = Math.min(208, Math.floor(popup.monitorHeight * 0.25))
                             if (contentHeight <= budget || audio.apps.length === 0)
                                 return contentHeight
 
@@ -802,10 +814,9 @@ Item {
                                                     font: volume.settings.popupFont
 
                                                     HoverHandler { id: appNameHover }
-                                                    ToolTip {
-                                                        popupType: Popup.Window
-                                                        visible: appNameHover.hovered && appName.truncated
-                                                        delay: 500
+                                                    VolumeHint {
+                                                        anchorItem: appName
+                                                        requested: appNameHover.hovered && appName.truncated && popup.visible
                                                         text: appName.text
                                                     }
                                                 }

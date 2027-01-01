@@ -8,6 +8,7 @@
 
 .EXAMPLE
     .\install.ps1                                            # interactive menu
+    .\install.ps1 -Only Core -Yasb2                          # Core with the old YASB 2 bar
     .\install.ps1 -List                                      # show components and packages
     .\install.ps1 -All                                       # everything, no menu
     .\install.ps1 -All -DryRun                               # preview, changes nothing
@@ -34,6 +35,7 @@ param(
     [string]$Style = "Minimal",
     [ValidateSet("PS5", "PS7", "Both")]
     [string]$Shell = "PS5",
+    [switch]$Yasb2,         # install the old YASB 2 bar instead of YASB 3.0
     [switch]$SkipApps,      # only copy the configs
     [switch]$SkipConfigs    # only install the apps
 )
@@ -59,9 +61,9 @@ $PlannedLauncher = $false
 # ------------------------------------------------------------ components
 # To add an app, add its ID to the right list.
 $Components = [ordered]@{
-    Core     = @{ Info    = "Komorebi, whkd, Masir, YASB"
+    Core     = @{ Info    = "Komorebi, whkd, Masir, YASB 3.0 (dev)"
                   Configs = "YASB, Komorebi, whkd, app rules"
-                  Scoop   = @("extras/komorebi", "extras/whkd", "extras/yasb")
+                  Scoop   = @("extras/komorebi", "extras/whkd")
                   Winget  = @("LGUG2Z.masir", "JanDeDobbeleer.OhMyPosh") }   # Oh My Posh installs the font
     Terminal = @{ Info    = "Windows Terminal, prompt, Fastfetch, Cava"
                   Configs = "Terminal, profile, prompt theme, Fastfetch, Cava"
@@ -270,7 +272,8 @@ function Copy-Config {
         [string]$Dest,
         [switch]$Bom,
         [string]$AppendIfMissingPattern,
-        [string]$AppendText
+        [string]$AppendText,
+        [switch]$NoBackup
     )
 
     if (-not (Test-Path -LiteralPath $Source)) {
@@ -320,7 +323,7 @@ function Copy-Config {
         if ($dir -and -not (Test-Path -LiteralPath $dir)) {
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
         }
-        if ($exists) {
+        if ($exists -and -not $NoBackup) {
             Copy-Item -LiteralPath $Dest -Destination "$Dest.bak-$Stamp" -Force
         }
 
@@ -489,11 +492,69 @@ function Install-Font {
     }
 }
 
+# Installs the YASB 3.0 dev build. YASB 2 lives on the "yasb2" branch of this repo.
+function Install-Yasb {
+    Write-Step "YASB 3.0 (dev build)"
+    if (Test-Path -LiteralPath (Join-Path (Get-ScoopRoot) "apps\yasb")) {
+        Add-Failure "YASB 2 from Scoop is installed. Run: yasbc stop; yasbc disable-autostart; scoop uninstall yasb  - then run this again."
+        return
+    }
+    $exe = Join-Path $env:ProgramFiles "YASB\yasb.exe"
+    if ((Test-Path -LiteralPath $exe) -and (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -like "3.*") {
+        Write-Host "  already installed  YASB 3" -ForegroundColor DarkGray
+        return
+    }
+    $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "aarch64" } else { "x64" }
+    $url  = "https://github.com/amnweb/yasb/releases/download/dev/yasb-dev-$arch.msi"
+    if ($DryRun) { Write-Plan "download and install $url"; return }
+    $msi = Join-Path $env:TEMP "yasb-dev-$arch.msi"
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $msi -UseBasicParsing -ErrorAction Stop
+        $spArgs = @{ FilePath = "msiexec.exe"; ArgumentList = "/i `"$msi`" /passive"; Wait = $true; PassThru = $true }
+        if (-not (Test-IsAdmin)) { $spArgs.Verb = "RunAs" }
+        $proc = Start-Process @spArgs -ErrorAction Stop
+        if ($proc.ExitCode -notin @(0, 3010)) { throw "msiexec exited with code $($proc.ExitCode)" }
+        Update-SessionPath
+    } catch {
+        Add-Failure "YASB: $_  (https://github.com/amnweb/yasb/releases/tag/dev)"
+    } finally {
+        Remove-Item -LiteralPath $msi -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# Copies the whole YASB 3.0 config folder. An existing folder is copied aside first.
+function Copy-YasbConfig {
+    $src  = Join-Path $Repo "YASB 3.0\config"
+    $dest = Join-Path $UserHome ".config\yasb"
+    if (-not (Test-Path -LiteralPath $src)) { Add-Failure "Not found in repo: $src"; return }
+    if (Test-Path -LiteralPath $dest) {
+        if ($DryRun) { Write-Plan "back up folder $dest -> $dest.bak-$Stamp" }
+        else {
+            try {
+                Copy-Item -LiteralPath $dest -Destination "$dest.bak-$Stamp" -Recurse -ErrorAction Stop
+                # A YASB 2 config can't be read by YASB 3, so start from an empty folder.
+                if (Test-Path -LiteralPath (Join-Path $dest "styles.css")) { Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction Stop }
+            } catch { Add-Failure "YASB config backup failed, config not copied: $_"; return }
+        }
+    }
+    $root = (Get-Item -LiteralPath $src).FullName
+    $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force)
+    if ($DryRun) { Write-Plan "copy $($files.Count) files -> $dest"; return }
+    foreach ($f in $files) {
+        $rel = $f.FullName.Substring($root.Length + 1)
+        Copy-Config $f.FullName (Join-Path $dest $rel) -Bom:(Test-HasUtf8Bom $f.FullName) -NoBackup
+    }
+}
+
 # -------------------------------------------------------------- configs
 function Copy-CoreConfigs {
     Write-Step "Core configs"
-    Copy-Config "$Repo\YASB\config.yaml"       "$UserHome\.config\yasb\config.yaml"
-    Copy-Config "$Repo\YASB\styles.css"        "$UserHome\.config\yasb\styles.css"
+    if ($Yasb2) {
+        Copy-Config "$Repo\YASB 2\config.yaml" "$UserHome\.config\yasb\config.yaml"
+        Copy-Config "$Repo\YASB 2\styles.css"  "$UserHome\.config\yasb\styles.css"
+    } else {
+        Copy-YasbConfig
+    }
     Copy-Config "$Repo\Komorebi\komorebi.json" "$UserHome\komorebi.json"
     Copy-Config "$Repo\Komorebi\whkdrc"        "$UserHome\.config\whkdrc"
 
@@ -658,8 +719,16 @@ if (-not $SkipApps) {
     $wingetList = @($Selected | ForEach-Object { $Components[$_].Winget } | Where-Object { $_ } | Select-Object -Unique)
     if ($Extras) { $wingetList = @($wingetList + "CharlesMilette.TranslucentTB" | Select-Object -Unique) }
 
+    if ($Yasb2 -and (Test-Selected Core)) {
+        if (Test-Path -LiteralPath "$env:ProgramFiles\YASB\yasb.exe") {
+            Write-Host "Uninstall YASB 3 first (Settings > Apps), then run -Yasb2 again." -ForegroundColor Red
+            exit 1
+        }
+        $scoopList += "extras/yasb"
+    }
     if ($scoopList.Count)  { Install-Scoop  $scoopList }
     if ($wingetList.Count) { Install-Winget $wingetList }
+    if ((Test-Selected Core) -and -not $Yasb2) { Install-Yasb }
     if ((Test-Selected Core) -or (Test-Selected Terminal)) { Install-Font }
 }
 # THide is opt-in, so it runs whenever asked for (even with -SkipApps).
@@ -691,7 +760,8 @@ if ($Failures.Count) {
 $next = @()
 if (-not $SkipConfigs) {
     if (Test-Selected Core) {
-        $next += "Set your weather api_key and wallpapers image_path in $UserHome\.config\yasb\config.yaml"
+        $next += if ($Yasb2) { "Set your weather api_key and wallpapers image_path in $UserHome\.config\yasb\config.yaml" }
+                 else { "Set your city and wallpaper folder in the YASB settings (addons list: YASB 3.0\addons.txt)" }
         $next += "Open a new terminal, then run .\start-wm.ps1"
         if (-not $StartupTask) { $next += "Start at login: .\install.ps1 -SkipApps -SkipConfigs -StartupTask" }
     }

@@ -8,7 +8,7 @@ import Yasb.Themes
 import "../../themes" as Themes
 import "../../components" as Shared
 import "../../themes/ColorSchemes"
-import "../Drives/drives-logic.js" as DriveLogic
+import "Drives/drives-logic.js" as DriveLogic
 
 ColumnLayout {
     id: editor
@@ -27,7 +27,13 @@ ColumnLayout {
     readonly property var shownIndicators: IndicatorPreferences.visibleKeys(draft, gpuAvailable)
     property string indicatorMessage: ""
     spacing: 7
-    Component.onCompleted: if (!widgetEditor) HardwareInventory.refreshChoices()
+    Component.onCompleted: {
+        if (!widgetEditor) {
+            HardwareInventory.driveEditors++
+            HardwareInventory.refreshChoices()
+        }
+    }
+    Component.onDestruction: if (!widgetEditor) HardwareInventory.driveEditors--
 
     function toggleIndicator(key: string): void {
         const shown = shownIndicators.includes(key)
@@ -199,7 +205,7 @@ ColumnLayout {
                     model: picker.delegateModel
                     currentIndex: picker.highlightedIndex
                     clip: true
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
                 }
             }
             delegate: ItemDelegate {
@@ -479,12 +485,12 @@ ColumnLayout {
         label: ColorSchemes.translate("hardware.mainDisk")
         value: editor.options.disk
         choices: editor.optionsWithSaved([
-            { label: ColorSchemes.translate("hardware.systemDisk"), value: "" },
-            ...DriveLogic.join(HardwareInventory.windowsDisks, []).map(disk => ({
-                label: `#${disk.number} ${disk.model} ${disk.volumes.map(volume => volume.letter + ":").join(" ")}`.trim(),
-                value: HardwareInventory.diskKey(disk)
+            { label: ColorSchemes.translate("hardware.systemDisk").arg(HardwareInventory.systemLetter), value: "" },
+            ...HardwareInventory.drives.map(disk => ({
+                label: `${DriveLogic.volumeName(disk)} ${disk.model}`.trim(),
+                value: disk.letter
             }))
-        ], value, editor.unavailable)
+        ], value, /^[A-Z]$/.test(value) ? `${value}: · ${editor.unavailable}` : ColorSchemes.translate("drives.reselect"))
         onChosen: value => IndicatorPreferences.change("disk", value)
     }
 

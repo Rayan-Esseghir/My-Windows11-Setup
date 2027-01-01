@@ -1,13 +1,14 @@
 pragma Singleton
 
 import QtQuick
+import Yasb
 import "../../components/Preferences" as Preferences
 import "../../layouts/scartoni.felidbar" as Addon
 
 QtObject {
-    readonly property var standardTiles: ["ethernet", "bluetooth", "darkMode", "energy", "capture", "accessibility"]
-    readonly property var extraTiles: ["nightLight", "refreshRate", "focus", "wifi", "projection",
-        "airplane", "hotspot", "vpn", "nearbySharing", "batterySaver", "hdr", "location", "gameMode"]
+    readonly property var standardTiles: ["network", "wifi", "bluetooth", "darkMode", "energy", "focus", "nightLight",
+        "capture", "refreshRate"]
+    readonly property var extraTiles: ["onScreenKeyboard"]
     readonly property var panels: ["audio", "media"]
     readonly property var defaults: [...standardTiles, ...extraTiles, ...panels]
     readonly property int tileLimit: 10
@@ -20,9 +21,41 @@ QtObject {
     readonly property var cards: normalize(JSON.parse(storage.text || "[]"))
     readonly property bool saveFailed: rejectedSave || storage.failedState !== ""
     property bool rejectedSave: false
+    readonly property string focusPath: Addon.Storage.file("ControlCenter/last-focus-mode.txt")
+    property string lastFocusMode: focusPath && FileStore.exists(focusPath)
+        && FileStore.read(focusPath).trim() === "alarms" ? "alarms" : "priority"
+
+    function rememberFocus(mode: string) {
+        if ((mode === "priority" || mode === "alarms") && mode !== lastFocusMode) {
+            lastFocusMode = mode
+            if (focusPath)
+                FileStore.write(focusPath, mode)
+        }
+    }
+
+    function mergeTiles(saved: var): var {
+        const groups = {
+            network: ["network", "ethernet", "vpn", "hotspot"],
+            refreshRate: ["refreshRate", "hdr", "projection"],
+            energy: ["energy", "batterySaver"]
+        }
+        // Keep the former tile's position and visibility without rewriting the saved layout.
+        const entries = saved.map(entry => entry?.id === "accessibility"
+            ? Object.assign({}, entry, { id: "onScreenKeyboard" }) : entry)
+        for (const id of Object.keys(groups)) {
+            const members = entries.filter(entry => groups[id].includes(entry?.id))
+            if (!members.length)
+                continue
+            // Keep the first visible slot, or the first hidden slot if all were hidden.
+            const anchor = members.find(entry => entry.shown !== false) ?? members[0]
+            for (const member of members)
+                entries[entries.indexOf(member)] = member === anchor ? { id, shown: member.shown !== false } : null
+        }
+        return entries
+    }
 
     function normalize(saved: var): var {
-        const entries = Array.isArray(saved) ? saved : []
+        const entries = Array.isArray(saved) ? mergeTiles(saved) : []
         const seen = new Set()
         const result = []
         let tileCount = 0
@@ -51,7 +84,7 @@ QtObject {
         for (const id of defaults) {
             if (!seen.has(id)) {
                 const tile = !panels.includes(id)
-                const shown = !tile || (standardTiles.includes(id) && tileCount < tileLimit)
+                const shown = !tile || (id !== "focus" && standardTiles.includes(id) && tileCount < tileLimit)
                 result.push({ id: id, shown: shown })
                 if (tile && shown)
                     tileCount++
